@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Select Seats – BaybayinFerries{% endblock %}
+{% block head %}
+<style>
+  .seat-grid { display:flex; flex-direction:column; gap:8px; }
+  .seat-row { display:flex; align-items:center; gap:8px; justify-content:center; }
+  .seat-label { width:22px; font-size:12px; color:var(--muted); font-weight:700; }
+  .seat {
+    width:44px; height:44px; border-radius:8px; border:2px solid;
+    font-size:10px; font-weight:700; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:all .15s;
+  }
+  .seat-economy  { background:rgba(21,101,192,.2);  border-color:var(--wave);  color:var(--foam); }
+  .seat-tourist  { background:rgba(0,137,123,.2);   border-color:var(--teal);  color:var(--foam); }
+  .seat-business { background:rgba(249,168,37,.2);  border-color:var(--gold);  color:var(--foam); }
+  .seat-taken    { background:#111827; border-color:#2a2a3e !important; color:#2a2a3e !important; cursor:not-allowed; }
+  .seat-selected { background:var(--gold) !important; border-color:var(--gold) !important; color:var(--deep) !important; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container" style="text-align:center;">
+    <p class="eyebrow">Step 2 of 4 – Seat Selection</p>
+    <h1>Choose Your Seats</h1>
+    <p>{{ route.from_port }} → {{ route.to_port }} · Select {{ passengers }} seat(s)</p>
+  </div>
+</div>
+
+<div class="container" style="max-width:700px;">
+  <!-- Legend -->
+  <div style="display:flex; gap:1.5rem; justify-content:center; margin-bottom:1.5rem; flex-wrap:wrap;">
+    {% for l,cl in [('Economy','var(--wave)'),('Tourist','var(--teal)'),('Business','var(--gold)'),('Taken','#2a2a3e'),('Selected','var(--gold)')] %}
+    <div style="display:flex; align-items:center; gap:7px;">
+      <div style="width:22px; height:22px; border-radius:5px; background:{{ cl }}; opacity:{{ '1' if l == 'Selected' else '0.6' }};"></div>
+      <span style="font-size:13px; color:var(--muted);">{{ l }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <form method="post" action="{{ url_for('payment') }}" id="seat-form">
+    <input type="hidden" name="route_id" value="{{ route.id }}"/>
+    <input type="hidden" name="passengers" value="{{ passengers }}"/>
+    <input type="hidden" name="date" value="{{ date }}"/>
+    <input type="hidden" name="seats" id="seats-input"/>
+
+    <div class="card">
+      <div style="text-align:center; font-size:26px; margin-bottom:1.5rem;">🚢 <span style="font-size:12px; color:var(--muted);">BOW</span></div>
+
+      <!-- Economy -->
+      <div style="margin-bottom:1.5rem;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+          <span style="color:var(--wave); font-size:12px; font-weight:700; letter-spacing:1.5px;">ECONOMY</span>
+          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+        </div>
+        {% for row in ['A','B','C','D','E'] %}
+        <div class="seat-row" style="margin-bottom:6px;">
+          <span class="seat-label">{{ row }}</span>
+          {% for col in range(1,7) %}
+            {% set sid = row ~ col %}
+            <button type="button" class="seat seat-economy {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Tourist -->
+      <div style="margin-bottom:1.5rem;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+          <span style="color:var(--teal); font-size:12px; font-weight:700; letter-spacing:1.5px;">TOURIST (+₱300)</span>
+          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+        </div>
+        {% for row in ['F','G','H'] %}
+        <div class="seat-row" style="margin-bottom:6px;">
+          <span class="seat-label">{{ row }}</span>
+          {% for col in range(1,5) %}
+            {% set sid = row ~ col %}
+            <button type="button" class="seat seat-tourist {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Business -->
+      <div style="margin-bottom:1rem;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+          <span style="color:var(--gold); font-size:12px; font-weight:700; letter-spacing:1.5px;">BUSINESS (+₱800)</span>
+          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+        </div>
+        {% for row in ['I','J'] %}
+        <div class="seat-row" style="margin-bottom:6px;">
+          <span class="seat-label">{{ row }}</span>
+          {% for col in range(1,3) %}
+            {% set sid = row ~ col %}
+            <button type="button" class="seat seat-business {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div style="text-align:center; font-size:26px; margin-top:1.5rem;">⚓ <span style="font-size:12px; color:var(--muted);">STERN</span></div>
+    </div>
+
+    <!-- Summary bar -->
+    <div class="card" style="margin-top:1rem; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="color:var(--muted); font-size:12px; margin-bottom:4px;">Selected (<span id="count">0</span>/{{ passengers }})</div>
+        <div style="color:var(--white); font-weight:600; font-size:14px;" id="seat-display">None</div>
+      </div>
+      <button type="submit" id="proceed-btn" disabled class="btn btn-gold" style="padding:12px 28px; opacity:0.4;">
+        Continue →
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+const max = {{ passengers }};
+let selected = [];
+
+function toggleSeat(btn) {
+  if (btn.classList.contains('seat-taken')) return;
+  const seat = btn.dataset.seat;
+  if (selected.includes(seat)) {
+    selected = selected.filter(s => s !== seat);
+    btn.classList.remove('seat-selected');
+  } else if (selected.length < max) {
+    selected.push(seat);
+    btn.classList.add('seat-selected');
+  }
+  document.getElementById('count').textContent = selected.length;
+  document.getElementById('seat-display').textContent = selected.length ? selected.join(', ') : 'None';
+  document.getElementById('seats-input').value = selected.join(',');
+  const btn2 = document.getElementById('proceed-btn');
+  btn2.disabled = selected.length < max;
+  btn2.style.opacity = selected.length >= max ? '1' : '0.4';
+}
+</script>
+{% endblock %}

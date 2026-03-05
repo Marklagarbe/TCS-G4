@@ -1,0 +1,37 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Bookings – Admin{% endblock %}
+{% block admin_content %}
+<div style="margin-bottom:1.5rem;">
+  <div style="font-size:11px; color:var(--gold); font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+  <h1 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">All Bookings ({{ bookings|length }})</h1>
+</div>
+<div class="card fade-up">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Ref</th><th>Passenger</th><th>Route</th><th>Seats</th><th>Date</th><th>Total</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td style="color:var(--gold); font-weight:700; font-size:13px;">{{ b.reference }}</td>
+          <td>{{ b.user.fullname }}</td>
+          <td>{{ b.route.from_port }} → {{ b.route.to_port }}</td>
+          <td>{{ b.seats or '—' }}</td>
+          <td style="color:var(--muted);">{{ b.travel_date or 'TBD' }}</td>
+          <td style="color:var(--gold); font-weight:700;">₱{{ "{:,.0f}".format(b.total_price) }}</td>
+          <td><span class="badge {{ 'badge-success' if b.status == 'confirmed' else 'badge-danger' }}">{{ b.status }}</span></td>
+          <td>
+            {% if b.status == 'confirmed' %}
+            <form method="post" action="{{ url_for('admin_cancel_booking', booking_id=b.id) }}" style="display:inline;" onsubmit="return confirm('Cancel {{ b.reference }}?')">
+              <button class="btn btn-danger btn-sm">Cancel</button>
+            </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

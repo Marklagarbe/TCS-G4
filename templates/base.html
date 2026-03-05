@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}BaybayinFerries{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --deep:  #0a1628;
+      --navy:  #0d2144;
+      --ocean: #0e3a6e;
+      --wave:  #1565c0;
+      --teal:  #00897b;
+      --gold:  #f9a825;
+      --foam:  #e8f4fd;
+      --muted: #90a4ae;
+      --white: #ffffff;
+    }
+    body { background: var(--deep); color: var(--white); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+    a { text-decoration: none; color: inherit; }
+
+    /* NAV */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,22,40,0.97); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2rem; height: 62px;
+    }
+    .nav-brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .nav-logo {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--wave), var(--teal));
+      display: flex; align-items: center; justify-content: center; font-size: 17px;
+    }
+    .nav-title { font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 700; letter-spacing: 0.5px; }
+    .nav-title span { color: var(--gold); }
+    .nav-links { display: flex; align-items: center; gap: 1.8rem; }
+    .nav-links a { font-size: 13px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--foam); opacity: 0.75; transition: opacity .2s; }
+    .nav-links a:hover { opacity: 1; color: var(--gold); }
+    .btn { display: inline-block; padding: 9px 22px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; border: none; transition: all .2s; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold), #e65100); color: var(--deep); letter-spacing: 1px; text-transform: uppercase; }
+    .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(249,168,37,.35); }
+    .btn-outline { background: transparent; border: 1.5px solid rgba(255,255,255,.2); color: var(--foam); }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-danger { background: #c62828; color: white; }
+    .btn-teal { background: linear-gradient(135deg, var(--teal), var(--wave)); color: white; }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+    /* FLASH MESSAGES */
+    .flashes { padding: .75rem 2rem; }
+    .alert { padding: 12px 18px; border-radius: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+    .alert-success { background: rgba(0,137,123,.15); border: 1px solid rgba(0,137,123,.3); color: #80cbc4; }
+    .alert-danger  { background: rgba(198,40,40,.15);  border: 1px solid rgba(198,40,40,.3);  color: #ef9a9a; }
+    .alert-warning { background: rgba(249,168,37,.12); border: 1px solid rgba(249,168,37,.25); color: var(--gold); }
+    .alert-info    { background: rgba(21,101,192,.15); border: 1px solid rgba(21,101,192,.3);  color: #90caf9; }
+
+    /* CARD */
+    .card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 1.5rem; }
+    .card-header { font-family: 'Playfair Display', serif; font-size: 20px; color: var(--white); margin-bottom: 1.2rem; }
+
+    /* FORM */
+    .form-group { margin-bottom: 1rem; }
+    .form-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .form-control {
+      width: 100%; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
+      color: var(--white); border-radius: 9px; padding: 11px 14px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+      transition: border-color .2s;
+    }
+    .form-control:focus { border-color: var(--wave); }
+    .form-control option { background: var(--deep); }
+    select.form-control { cursor: pointer; }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead tr { background: rgba(255,255,255,.05); }
+    th { padding: 12px 14px; text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+    td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,.05); }
+    tr:hover td { background: rgba(255,255,255,.02); }
+
+    /* BADGE */
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .badge-success { background: rgba(0,137,123,.2); color: #80cbc4; border: 1px solid rgba(0,137,123,.3); }
+    .badge-danger  { background: rgba(198,40,40,.2);  color: #ef9a9a; border: 1px solid rgba(198,40,40,.3); }
+    .badge-warning { background: rgba(249,168,37,.15); color: var(--gold); border: 1px solid rgba(249,168,37,.3); }
+
+    /* PAGE WRAPPER */
+    .page-header { background: linear-gradient(135deg, var(--navy), var(--ocean)); padding: 2.5rem 2rem; }
+    .page-header .eyebrow { color: var(--gold); font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+    .page-header h1 { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; }
+    .page-header p { color: var(--muted); margin-top: 6px; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+    .container-sm { max-width: 520px; margin: 0 auto; padding: 2rem; }
+
+    /* GRID */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+
+    /* STAT CARD */
+    .stat-card { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 14px; padding: 1.4rem; }
+    .stat-num { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--gold); }
+    .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+
+    @keyframes fadeUp { from { opacity:0; transform: translateY(18px); } to { opacity:1; transform: translateY(0); } }
+    .fade-up { animation: fadeUp .5s ease both; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="nav-brand">
+    <div class="nav-logo">⚓</div>
+    <span class="nav-title">BAYBAYIN<span>FERRIES</span></span>
+  </a>
+  <div class="nav-links">
+    <a href="{{ url_for('index') }}">Home</a>
+    {% if session.get('user_id') %}
+      <a href="{{ url_for('my_bookings') }}">My Bookings</a>
+      {% if session.get('is_admin') %}
+        <a href="{{ url_for('admin_dashboard') }}">Admin</a>
+      {% endif %}
+      <a href="{{ url_for('logout') }}" class="btn btn-outline btn-sm">Logout</a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Login</a>
+      <a href="{{ url_for('register') }}" class="btn btn-gold btn-sm">Register</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flashes">
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+</body>
+</html>

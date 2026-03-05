@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Register – BaybayinFerries{% endblock %}
+{% block content %}
+<div style="min-height:85vh; display:flex; align-items:center; justify-content:center; padding:2rem;">
+  <div style="width:100%; max-width:480px;">
+    <div style="text-align:center; margin-bottom:2rem;">
+      <div style="font-size:48px; margin-bottom:.5rem;">🚢</div>
+      <h2 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">Create Account</h2>
+      <p style="color:var(--muted); margin-top:6px;">Join BaybayinFerries today</p>
+    </div>
+    <div class="card fade-up">
+      <form method="post">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input type="text" name="fullname" class="form-control" placeholder="Juan dela Cruz" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Username *</label>
+            <input type="text" name="username" class="form-control" placeholder="juandc" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address *</label>
+          <input type="email" name="email" class="form-control" placeholder="juan@email.com" required/>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Contact Number</label>
+            <input type="text" name="contact" class="form-control" placeholder="09XX-XXX-XXXX"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Birthdate</label>
+            <input type="date" name="birthdate" class="form-control"/>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <input type="password" name="password" class="form-control" placeholder="••••••••" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm Password *</label>
+            <input type="password" name="confirm" class="form-control" placeholder="••••••••" required/>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%; padding:13px; font-size:15px; margin-top:.5rem;">Create Account →</button>
+      </form>
+    </div>
+    <p style="text-align:center; margin-top:1.2rem; color:var(--muted); font-size:14px;">
+      Already have an account? <a href="{{ url_for('login') }}" style="color:var(--gold); font-weight:600;">Login here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

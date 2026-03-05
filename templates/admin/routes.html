@@ -1,0 +1,38 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Routes – Admin{% endblock %}
+{% block admin_content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+  <div>
+    <div style="font-size:11px; color:var(--gold); font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+    <h1 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">Routes ({{ routes|length }})</h1>
+  </div>
+  <a href="{{ url_for('admin_add_route') }}" class="btn btn-gold">+ Add Route</a>
+</div>
+<div class="card fade-up">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>From</th><th>To</th><th>Company</th><th>Duration</th><th>Departure</th><th>Price</th><th>Status</th><th>Toggle</th></tr>
+      </thead>
+      <tbody>
+        {% for r in routes %}
+        <tr>
+          <td style="font-weight:600;">{{ r.from_port }}</td>
+          <td style="font-weight:600;">{{ r.to_port }}</td>
+          <td>{{ r.company }}</td>
+          <td>{{ r.duration }}</td>
+          <td>{{ r.departure }}</td>
+          <td style="color:var(--gold); font-weight:700;">₱{{ "{:,.0f}".format(r.price) }}</td>
+          <td><span class="badge {{ 'badge-success' if r.active else 'badge-danger' }}">{{ 'Active' if r.active else 'Inactive' }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('admin_toggle_route', route_id=r.id) }}" style="display:inline;">
+              <button class="btn btn-outline btn-sm">{{ 'Deactivate' if r.active else 'Activate' }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Admin Dashboard – BaybayinFerries{% endblock %}
+{% block admin_content %}
+<div style="margin-bottom:1.5rem;">
+  <div style="font-size:11px; color:var(--gold); font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+  <h1 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">Dashboard</h1>
+</div>
+
+<div class="grid-4" style="margin-bottom:2rem;">
+  {% for num,lbl,clr in [
+    (total_users,'Total Users','var(--wave)'),
+    (total_bookings,'Total Bookings','var(--teal)'),
+    (confirmed,'Confirmed','#43a047'),
+    (cancelled,'Cancelled','#c62828')
+  ] %}
+  <div class="stat-card fade-up">
+    <div class="stat-num" style="color:{{ clr }};">{{ num }}</div>
+    <div class="stat-label">{{ lbl }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card fade-up" style="margin-bottom:1.5rem;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+    <h2 style="font-family:'Playfair Display',serif; font-size:1.2rem;">Total Revenue</h2>
+    <div style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:var(--gold);">₱{{ "{:,.0f}".format(total_revenue) }}</div>
+  </div>
+</div>
+
+<div class="card fade-up">
+  <h2 class="card-header">Recent Bookings</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Seats</th><th>Total</th><th>Date</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for b in recent_bookings %}
+        <tr>
+          <td style="color:var(--gold); font-weight:700;">{{ b.reference }}</td>
+          <td>{{ b.user.fullname }}</td>
+          <td>{{ b.route.from_port }} → {{ b.route.to_port }}</td>
+          <td>{{ b.seats or 'N/A' }}</td>
+          <td style="color:var(--gold);">₱{{ "{:,.0f}".format(b.total_price) }}</td>
+          <td style="color:var(--muted);">{{ b.created_at.strftime('%b %d, %Y') }}</td>
+          <td><span class="badge {{ 'badge-success' if b.status == 'confirmed' else 'badge-danger' }}">{{ b.status }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

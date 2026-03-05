@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Login – BaybayinFerries{% endblock %}
+{% block content %}
+<div style="min-height:85vh; display:flex; align-items:center; justify-content:center; padding:2rem;">
+  <div style="width:100%; max-width:420px;">
+    <div style="text-align:center; margin-bottom:2rem;">
+      <div style="font-size:48px; margin-bottom:.5rem;">⚓</div>
+      <h2 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">Welcome Back</h2>
+      <p style="color:var(--muted); margin-top:6px;">Login to your BaybayinFerries account</p>
+    </div>
+    <div class="card fade-up">
+      <form method="post">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input type="text" name="username" class="form-control" placeholder="Enter username" required/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" placeholder="Enter password" required/>
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%; padding:13px; font-size:15px; margin-top:.5rem;">Login →</button>
+      </form>
+    </div>
+    <p style="text-align:center; margin-top:1.2rem; color:var(--muted); font-size:14px;">
+      No account yet? <a href="{{ url_for('register') }}" style="color:var(--gold); font-weight:600;">Register here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

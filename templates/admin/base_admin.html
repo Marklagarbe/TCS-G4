@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; min-height:calc(100vh - 62px);">
+  <!-- Sidebar -->
+  <aside style="width:220px; background:var(--navy); border-right:1px solid rgba(255,255,255,.07); padding:1.5rem 0; flex-shrink:0; position:sticky; top:62px; height:calc(100vh - 62px);">
+    <div style="padding:0 1.2rem; margin-bottom:1.5rem;">
+      <div style="font-size:10px; color:var(--muted); font-weight:700; letter-spacing:2px; text-transform:uppercase;">Admin Panel</div>
+    </div>
+    {% set links = [
+      (url_for('admin_dashboard'),'📊','Dashboard'),
+      (url_for('admin_bookings'), '🎫','Bookings'),
+      (url_for('admin_users'),    '👥','Users'),
+      (url_for('admin_routes'),   '🗺️','Routes'),
+      (url_for('index'),          '🏠','Back to Site'),
+    ] %}
+    {% for href,icon,label in links %}
+    <a href="{{ href }}" style="display:flex; align-items:center; gap:10px; padding:11px 1.2rem; font-size:14px; font-weight:600; color:{{ 'var(--gold)' if request.path == href else 'var(--foam)' }}; background:{{ 'rgba(249,168,37,.08)' if request.path == href else 'transparent' }}; border-left:{{ '3px solid var(--gold)' if request.path == href else '3px solid transparent' }}; transition:all .15s;">
+      <span>{{ icon }}</span> {{ label }}
+    </a>
+    {% endfor %}
+  </aside>
+
+  <!-- Main content -->
+  <main style="flex:1; padding:2rem; overflow-x:auto;">
+    {% block admin_content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

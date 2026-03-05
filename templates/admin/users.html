@@ -1,0 +1,29 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Users – Admin{% endblock %}
+{% block admin_content %}
+<div style="margin-bottom:1.5rem;">
+  <div style="font-size:11px; color:var(--gold); font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+  <h1 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">Users ({{ users|length }})</h1>
+</div>
+<div class="card fade-up">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Full Name</th><th>Username</th><th>Email</th><th>Contact</th><th>Bookings</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td style="color:var(--muted);">{{ loop.index }}</td>
+          <td style="font-weight:600;">{{ u.fullname }}</td>
+          <td style="color:var(--teal);">{{ u.username }}</td>
+          <td>{{ u.email }}</td>
+          <td>{{ u.contact or '—' }}</td>
+          <td><span class="badge badge-warning">{{ u.bookings|length }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

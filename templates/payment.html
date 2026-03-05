@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Payment – BaybayinFerries{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container" style="text-align:center;">
+    <p class="eyebrow">Step 3 of 4 – Payment</p>
+    <h1>Payment Details</h1>
+    <p>Complete your booking for {{ route.from_port }} → {{ route.to_port }}</p>
+  </div>
+</div>
+
+<div class="container">
+  <div style="display:grid; grid-template-columns:1fr 340px; gap:2rem;">
+
+    <div>
+      <!-- Passenger info -->
+      <div class="card fade-up" style="margin-bottom:1rem;">
+        <h3 class="card-header">👤 Passenger Information</h3>
+        <div id="pax-forms">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input type="text" id="pax-name" class="form-control" placeholder="Juan dela Cruz"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email Address</label>
+              <input type="email" id="pax-email" class="form-control" placeholder="juan@email.com"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input type="text" id="pax-phone" class="form-control" placeholder="09XX-XXX-XXXX"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment method -->
+      <div class="card fade-up">
+        <h3 class="card-header">💳 Payment Method</h3>
+        <div style="display:flex; gap:10px; margin-bottom:1.2rem;">
+          {% for m,l in [('card','💳 Credit/Debit'),('gcash','📱 GCash'),('maya','🟢 Maya')] %}
+          <button type="button" onclick="selectMethod('{{ m }}')" id="meth-{{ m }}"
+            class="btn btn-outline" style="flex:1; padding:10px 8px; font-size:13px;">{{ l }}</button>
+          {% endfor %}
+        </div>
+
+        <div id="card-fields">
+          <div class="form-group">
+            <label class="form-label">Card Number</label>
+            <input type="text" class="form-control" placeholder="•••• •••• •••• ••••" maxlength="19"/>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Expiry (MM/YY)</label>
+              <input type="text" class="form-control" placeholder="MM/YY" maxlength="5"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">CVV</label>
+              <input type="text" class="form-control" placeholder="•••" maxlength="4"/>
+            </div>
+          </div>
+        </div>
+
+        <div id="ewallet-msg" style="display:none; text-align:center; padding:2rem; color:var(--muted);">
+          <div style="font-size:48px; margin-bottom:.75rem;" id="ewallet-icon">📱</div>
+          <p id="ewallet-text">You'll be redirected to GCash to complete payment.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div>
+      <div class="card" style="position:sticky; top:80px;">
+        <h3 class="card-header">📋 Booking Summary</h3>
+        {% for l,v in [
+          ('Route', route.from_port ~ ' → ' ~ route.to_port),
+          ('Company', route.company),
+          ('Departure', route.departure),
+          ('Date', date or 'TBD'),
+          ('Passengers', passengers),
+          ('Seats', seats)
+        ] %}
+        <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.05);">
+          <span style="color:var(--muted); font-size:13px;">{{ l }}</span>
+          <span style="color:var(--white); font-size:13px; font-weight:600;">{{ v }}</span>
+        </div>
+        {% endfor %}
+        <div style="display:flex; justify-content:space-between; padding:1rem 0 .5rem; border-top:1px solid rgba(255,255,255,.12); margin-top:.5rem;">
+          <span style="font-weight:700;">TOTAL</span>
+          <span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:var(--gold);">
+            ₱{{ "{:,.0f}".format(total) }}
+          </span>
+        </div>
+
+        <form method="post" action="{{ url_for('confirm_booking') }}" id="pay-form">
+          <input type="hidden" name="route_id" value="{{ route.id }}"/>
+          <input type="hidden" name="passengers" value="{{ passengers }}"/>
+          <input type="hidden" name="seats" value="{{ seats }}"/>
+          <input type="hidden" name="date" value="{{ date }}"/>
+          <input type="hidden" name="payment_method" id="method-input" value="card"/>
+          <button type="submit" class="btn btn-gold" onclick="return confirmPay(event)"
+            style="width:100%; padding:14px; font-size:15px; margin-top:.75rem;">
+            Pay ₱{{ "{:,.0f}".format(total) }} →
+          </button>
+        </form>
+
+        <p style="color:var(--muted); font-size:11px; text-align:center; margin-top:.75rem;">🔒 Secured by SSL encryption</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let method = 'card';
+selectMethod('card');
+
+function selectMethod(m) {
+  method = m;
+  document.getElementById('method-input').value = m;
+  ['card','gcash','maya'].forEach(id => {
+    const btn = document.getElementById('meth-' + id);
+    btn.style.borderColor = id === m ? 'var(--gold)' : 'rgba(255,255,255,.2)';
+    btn.style.color = id === m ? 'var(--gold)' : 'var(--foam)';
+  });
+  document.getElementById('card-fields').style.display = m === 'card' ? 'block' : 'none';
+  const ew = document.getElementById('ewallet-msg');
+  ew.style.display = m !== 'card' ? 'block' : 'none';
+  if (m === 'gcash') { document.getElementById('ewallet-icon').textContent='📱'; document.getElementById('ewallet-text').textContent="You'll be redirected to GCash to complete payment."; }
+  if (m === 'maya')  { document.getElementById('ewallet-icon').textContent='🟢'; document.getElementById('ewallet-text').textContent="You'll be redirected to Maya to complete payment."; }
+}
+
+function confirmPay(e) {
+  const name = document.getElementById('pax-name').value.trim();
+  if (!name) { alert('Please enter passenger name.'); e.preventDefault(); return false; }
+  return true;
+}
+</script>
+{% endblock %}

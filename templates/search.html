@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Search Results – BaybayinFerries{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <p class="eyebrow">Available Trips</p>
+    <h1>{{ from_port or 'All' }} → {{ to_port or 'All Destinations' }}</h1>
+    <p>{{ date or 'Any date' }} · {{ routes|length }} trip(s) found · {{ passengers }} passenger(s)</p>
+  </div>
+</div>
+
+<div class="container">
+  {% if routes %}
+    {% for route in routes %}
+    <div class="card fade-up" style="margin-bottom:1rem; display:grid; grid-template-columns:1fr auto 1fr auto auto; align-items:center; gap:1.5rem; animation-delay:{{ loop.index0 * 0.05 }}s;">
+      <div>
+        <div style="font-size:11px; color:var(--muted); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">FROM</div>
+        <div style="font-family:'Playfair Display',serif; font-size:22px; font-weight:700;">{{ route.from_port }}</div>
+        <div style="color:var(--muted); font-size:13px; margin-top:4px;">Departure: {{ route.departure }}</div>
+      </div>
+
+      <div style="text-align:center;">
+        <div style="color:var(--teal); font-size:11px; font-weight:700; letter-spacing:1px; margin-bottom:6px;">{{ route.duration }}</div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div style="height:1px; width:36px; background:linear-gradient(90deg,var(--wave),var(--teal));"></div>
+          <span style="font-size:18px;">🚢</span>
+          <div style="height:1px; width:36px; background:linear-gradient(90deg,var(--teal),var(--wave));"></div>
+        </div>
+        <div style="color:var(--muted); font-size:12px; margin-top:4px;">{{ route.company }}</div>
+      </div>
+
+      <div>
+        <div style="font-size:11px; color:var(--muted); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">TO</div>
+        <div style="font-family:'Playfair Display',serif; font-size:22px; font-weight:700;">{{ route.to_port }}</div>
+      </div>
+
+      <div style="text-align:right;">
+        <div style="color:var(--gold); font-family:'Playfair Display',serif; font-size:26px; font-weight:700;">
+          ₱{{ "{:,.0f}".format(route.price * passengers) }}
+        </div>
+        <div style="color:var(--muted); font-size:12px;">for {{ passengers }} pax</div>
+      </div>
+
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('seats', route_id=route.id, passengers=passengers, date=date) }}" class="btn btn-teal">
+          Select →
+        </a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="btn btn-outline">Login to Book</a>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="text-align:center; padding:4rem 0; color:var(--muted);">
+      <div style="font-size:60px; margin-bottom:1rem;">🌊</div>
+      <h3 style="font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--white); margin-bottom:.5rem;">No trips found</h3>
+      <p>Try adjusting your search criteria.</p>
+      <a href="{{ url_for('index') }}" class="btn btn-gold" style="margin-top:1.5rem;">← Back to Search</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

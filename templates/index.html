@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}BaybayinFerries – Book Ferry Tickets{% endblock %}
+{% block head %}
+<style>
+  .hero {
+    min-height: 88vh;
+    background: linear-gradient(170deg, var(--deep) 0%, var(--ocean) 45%, #0a2a50 75%, var(--deep) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 4rem 1.5rem 3rem; text-align: center; position: relative; overflow: hidden;
+  }
+  .wave-bg { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); width: 180%; height: 220px; background: rgba(21,101,192,.06); border-radius: 50% 50% 0 0; animation: wave 5s ease-in-out infinite alternate; }
+  .wave-bg:nth-child(2) { background: rgba(0,137,123,.04); width: 160%; animation-duration: 7s; bottom: 20px; }
+  @keyframes wave { from { transform: translateX(-50%) scaleY(1); } to { transform: translateX(-50%) scaleY(1.15); } }
+  .hero-badge { background: rgba(249,168,37,.12); border: 1px solid rgba(249,168,37,.3); color: var(--gold); padding: 6px 18px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 1.8rem; animation: fadeUp .5s ease; }
+  .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 900; line-height: 1.1; animation: fadeUp .6s ease; }
+  .hero h1 span { background: linear-gradient(90deg, var(--gold), #ff8f00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: var(--muted); font-size: 1.05rem; max-width: 480px; line-height: 1.7; margin: 1.2rem 0 2.5rem; animation: fadeUp .7s ease; }
+
+  /* SEARCH BOX */
+  .search-box {
+    background: rgba(255,255,255,.06); backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,.1); border-radius: 18px;
+    padding: 1.8rem; width: 100%; max-width: 860px;
+    animation: fadeUp .8s ease;
+    box-shadow: 0 25px 50px rgba(0,0,0,.35);
+  }
+  .search-grid { display: grid; grid-template-columns: 1fr 40px 1fr 1fr auto; gap: 1rem; align-items: end; }
+  .swap-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--wave), var(--teal));
+    border: none; color: white; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 2px; box-shadow: 0 4px 14px rgba(21,101,192,.3);
+  }
+
+  /* STATS */
+  .hero-stats { display: flex; gap: 3rem; margin-top: 2.5rem; animation: fadeUp 1s ease; }
+  .hero-stat .num { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+  .hero-stat .lbl { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+
+  /* PARTNERS */
+  .partners { background: var(--navy); padding: 2.5rem 2rem; text-align: center; }
+  .partner-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 1.2rem; }
+  .partner-list { display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap; }
+  .partner-chip { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 8px 20px; color: var(--foam); font-weight: 700; font-size: 13px; }
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wave-bg"></div>
+  <div class="wave-bg"></div>
+
+  <div class="hero-badge">🚢 Philippines' Premier Ferry Booking</div>
+  <h1>Sail the <span>Philippine</span> Seas</h1>
+  <p>Book ferry tickets across 50+ island routes. Fast, safe, and affordable travel between the islands of the Philippines.</p>
+
+  <form action="{{ url_for('search') }}" method="get" class="search-box">
+    <div class="search-grid">
+      <div>
+        <label class="form-label">From</label>
+        <select name="from_port" class="form-control">
+          <option value="">Any Port</option>
+          {% for p in ports %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+        </select>
+      </div>
+      <button type="button" class="swap-btn" onclick="swapPorts()">⇄</button>
+      <div>
+        <label class="form-label">To</label>
+        <select name="to_port" class="form-control">
+          <option value="">Any Port</option>
+          {% for p in ports %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label">Date</label>
+        <input type="date" name="date" class="form-control"/>
+      </div>
+      <div>
+        <label class="form-label">Passengers</label>
+        <select name="passengers" class="form-control">
+          {% for n in range(1,6) %}<option value="{{ n }}">{{ n }} Pax</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:1rem; text-align:right;">
+      <button type="submit" class="btn btn-gold" style="padding:12px 32px; font-size:14px;">🔍 Search Trips</button>
+    </div>
+  </form>
+
+  <div class="hero-stats">
+    {% for n,l in [('50+','Routes'),('12','Companies'),('24/7','Support'),('1M+','Travelers')] %}
+    <div class="hero-stat"><div class="num">{{ n }}</div><div class="lbl">{{ l }}</div></div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="partners">
+  <p class="partner-label">Our Shipping Partners</p>
+  <div class="partner-list">
+    {% for c in ['SuperCat','Seacat','TransAsia','Starlite Ferries','Montenegro','Lomalia'] %}
+    <div class="partner-chip">{{ c }}</div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+function swapPorts() {
+  const frm = document.querySelector('[name=from_port]');
+  const to  = document.querySelector('[name=to_port]');
+  [frm.value, to.value] = [to.value, frm.value];
+}
+</script>
+{% endblock %}
