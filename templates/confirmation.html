@@ -75,9 +75,34 @@
           </div>
           <div>
             <div style="font-size:10px; color:#90a4ae; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:4px;">Passengers</div>
-            <div style="font-weight:700; font-size:13px; color:white;">{{ booking.passengers }}</div>
+            <div style="font-weight:700; font-size:13px; color:white;">{{ booking.passengers }} pax</div>
+            {% if booking.pax_child or booking.pax_senior or booking.pax_pwd %}
+            <div style="font-size:10px; color:#90a4ae; margin-top:3px;">
+              {% if booking.pax_adult %}Adult:{{ booking.pax_adult }} {% endif %}
+              {% if booking.pax_child %}Child:{{ booking.pax_child }} {% endif %}
+              {% if booking.pax_senior %}Senior:{{ booking.pax_senior }} {% endif %}
+              {% if booking.pax_pwd %}PWD:{{ booking.pax_pwd }}{% endif %}
+            </div>
+            {% endif %}
           </div>
         </div>
+
+        {% if booking.has_vehicle or booking.has_animal or booking.has_cargo %}
+        <div style="padding:.75rem 0; border-top:1px solid rgba(255,255,255,.08); margin-top:.5rem;">
+          <div style="font-size:10px; color:#90a4ae; font-weight:700; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px;">Special Items Declared</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            {% if booking.has_vehicle %}
+            <span style="background:rgba(21,101,192,.2); border:1px solid rgba(21,101,192,.3); color:#90caf9; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600;">🚗 {{ booking.vehicle_type|replace('_',' ')|title }} {{ booking.vehicle_plate }}</span>
+            {% endif %}
+            {% if booking.has_animal %}
+            <span style="background:rgba(0,137,123,.2); border:1px solid rgba(0,137,123,.3); color:#80cbc4; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600;">🐾 {{ booking.animal_details }}</span>
+            {% endif %}
+            {% if booking.has_cargo %}
+            <span style="background:rgba(249,168,37,.15); border:1px solid rgba(249,168,37,.25); color:#f9a825; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:600;">📦 {{ booking.cargo_details }}</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
 
         <div style="display:flex; justify-content:space-between; align-items:center; padding:1rem 0 0; border-top:1px solid rgba(255,255,255,.08); margin-top:.5rem;">
           <div>

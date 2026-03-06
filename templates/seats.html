@@ -16,6 +16,24 @@
   .seat-business { background:rgba(249,168,37,.2);  border-color:var(--gold);  color:var(--foam); }
   .seat-taken    { background:#111827; border-color:#2a2a3e !important; color:#2a2a3e !important; cursor:not-allowed; }
   .seat-selected { background:var(--gold) !important; border-color:var(--gold) !important; color:var(--deep) !important; }
+
+  .seats-bg {
+    position: relative;
+    background: url("/static/seats.png") center center / cover no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  .seats-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(5,15,35,.75);
+    z-index: 0;
+  }
+  .seats-bg > * {
+    position: relative;
+    z-index: 1;
+  }
 </style>
 {% endblock %}
 {% block content %}
@@ -27,94 +45,101 @@
   </div>
 </div>
 
-<div class="container" style="max-width:700px;">
-  <!-- Legend -->
-  <div style="display:flex; gap:1.5rem; justify-content:center; margin-bottom:1.5rem; flex-wrap:wrap;">
-    {% for l,cl in [('Economy','var(--wave)'),('Tourist','var(--teal)'),('Business','var(--gold)'),('Taken','#2a2a3e'),('Selected','var(--gold)')] %}
-    <div style="display:flex; align-items:center; gap:7px;">
-      <div style="width:22px; height:22px; border-radius:5px; background:{{ cl }}; opacity:{{ '1' if l == 'Selected' else '0.6' }};"></div>
-      <span style="font-size:13px; color:var(--muted);">{{ l }}</span>
+<div class="seats-bg">
+  <div class="container" style="max-width:700px;">
+    <!-- Legend -->
+    <div style="display:flex; gap:1.5rem; justify-content:center; margin-bottom:1rem; flex-wrap:wrap; padding-top:1.5rem;">
+      {% for l,cl in [('Economy','var(--wave)'),('Tourist','var(--teal)'),('Business','var(--gold)'),('Taken','#2a2a3e'),('Selected','var(--gold)')] %}
+      <div style="display:flex; align-items:center; gap:7px;">
+        <div style="width:22px; height:22px; border-radius:5px; background:{{ cl }}; opacity:{{ '1' if l == 'Selected' else '0.6' }};"></div>
+        <span style="font-size:13px; color:var(--muted);">{{ l }}</span>
+      </div>
+      {% endfor %}
     </div>
-    {% endfor %}
+
+    <!-- Passenger count info -->
+    <div style="text-align:center; margin-bottom:1.5rem; padding:10px 20px; background:rgba(249,168,37,.08); border-radius:10px; border:1px solid rgba(249,168,37,.2); display:inline-block; margin-left:auto; margin-right:auto; width:fit-content;">
+      <span style="color:#f9a825; font-weight:700; font-size:14px;">Select exactly {{ passengers }} seat(s) to continue</span>
+    </div>
+
+    <form id="seat-form" onsubmit="return false;">
+      <input type="hidden" name="route_id" value="{{ route.id }}"/>
+      <input type="hidden" name="passengers" value="{{ passengers }}"/>
+      <input type="hidden" name="date" value="{{ date }}"/>
+      <input type="hidden" name="seats" id="seats-input"/>
+
+      <div class="card">
+        <div style="text-align:center; font-size:26px; margin-bottom:1.5rem;">🚢 <span style="font-size:12px; color:var(--muted);">BOW</span></div>
+
+        <!-- Economy -->
+        <div style="margin-bottom:1.5rem;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+            <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+            <span style="color:var(--wave); font-size:12px; font-weight:700; letter-spacing:1.5px;">ECONOMY</span>
+            <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+          </div>
+          {% for row in ['A','B','C','D','E'] %}
+          <div class="seat-row" style="margin-bottom:6px;">
+            <span class="seat-label">{{ row }}</span>
+            {% for col in range(1,7) %}
+              {% set sid = row ~ col %}
+              <button type="button" class="seat seat-economy {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Tourist -->
+        <div style="margin-bottom:1.5rem;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+            <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+            <span style="color:var(--teal); font-size:12px; font-weight:700; letter-spacing:1.5px;">TOURIST (+₱300)</span>
+            <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+          </div>
+          {% for row in ['F','G','H'] %}
+          <div class="seat-row" style="margin-bottom:6px;">
+            <span class="seat-label">{{ row }}</span>
+            {% for col in range(1,5) %}
+              {% set sid = row ~ col %}
+              <button type="button" class="seat seat-tourist {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+
+        <!-- Business -->
+        <div style="margin-bottom:1rem;">
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+            <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+            <span style="color:var(--gold); font-size:12px; font-weight:700; letter-spacing:1.5px;">BUSINESS (+₱800)</span>
+            <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
+          </div>
+          {% for row in ['I','J'] %}
+          <div class="seat-row" style="margin-bottom:6px;">
+            <span class="seat-label">{{ row }}</span>
+            {% for col in range(1,3) %}
+              {% set sid = row ~ col %}
+              <button type="button" class="seat seat-business {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
+            {% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+
+        <div style="text-align:center; font-size:26px; margin-top:1.5rem;">⚓ <span style="font-size:12px; color:var(--muted);">STERN</span></div>
+      </div>
+
+      <!-- Summary bar -->
+      <div class="card" style="margin-top:1rem; margin-bottom:2rem; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="color:var(--muted); font-size:12px; margin-bottom:4px;">Selected (<span id="count">0</span>/{{ passengers }})</div>
+          <div style="color:var(--white); font-weight:600; font-size:14px;" id="seat-display">None</div>
+        </div>
+        <button type="button" id="proceed-btn" disabled class="btn btn-gold" style="padding:12px 28px; opacity:0.4;" onclick="goToCargo()">
+          Continue →
+        </button>
+      </div>
+    </form>
   </div>
-
-  <form method="post" action="{{ url_for('payment') }}" id="seat-form">
-    <input type="hidden" name="route_id" value="{{ route.id }}"/>
-    <input type="hidden" name="passengers" value="{{ passengers }}"/>
-    <input type="hidden" name="date" value="{{ date }}"/>
-    <input type="hidden" name="seats" id="seats-input"/>
-
-    <div class="card">
-      <div style="text-align:center; font-size:26px; margin-bottom:1.5rem;">🚢 <span style="font-size:12px; color:var(--muted);">BOW</span></div>
-
-      <!-- Economy -->
-      <div style="margin-bottom:1.5rem;">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
-          <span style="color:var(--wave); font-size:12px; font-weight:700; letter-spacing:1.5px;">ECONOMY</span>
-          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
-        </div>
-        {% for row in ['A','B','C','D','E'] %}
-        <div class="seat-row" style="margin-bottom:6px;">
-          <span class="seat-label">{{ row }}</span>
-          {% for col in range(1,7) %}
-            {% set sid = row ~ col %}
-            <button type="button" class="seat seat-economy {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
-          {% endfor %}
-        </div>
-        {% endfor %}
-      </div>
-
-      <!-- Tourist -->
-      <div style="margin-bottom:1.5rem;">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
-          <span style="color:var(--teal); font-size:12px; font-weight:700; letter-spacing:1.5px;">TOURIST (+₱300)</span>
-          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
-        </div>
-        {% for row in ['F','G','H'] %}
-        <div class="seat-row" style="margin-bottom:6px;">
-          <span class="seat-label">{{ row }}</span>
-          {% for col in range(1,5) %}
-            {% set sid = row ~ col %}
-            <button type="button" class="seat seat-tourist {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
-          {% endfor %}
-        </div>
-        {% endfor %}
-      </div>
-
-      <!-- Business -->
-      <div style="margin-bottom:1rem;">
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
-          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
-          <span style="color:var(--gold); font-size:12px; font-weight:700; letter-spacing:1.5px;">BUSINESS (+₱800)</span>
-          <div style="height:1px; flex:1; background:rgba(255,255,255,.08);"></div>
-        </div>
-        {% for row in ['I','J'] %}
-        <div class="seat-row" style="margin-bottom:6px;">
-          <span class="seat-label">{{ row }}</span>
-          {% for col in range(1,3) %}
-            {% set sid = row ~ col %}
-            <button type="button" class="seat seat-business {{ 'seat-taken' if sid in booked_seats else '' }}" data-seat="{{ sid }}" onclick="toggleSeat(this)">{{ sid }}</button>
-          {% endfor %}
-        </div>
-        {% endfor %}
-      </div>
-
-      <div style="text-align:center; font-size:26px; margin-top:1.5rem;">⚓ <span style="font-size:12px; color:var(--muted);">STERN</span></div>
-    </div>
-
-    <!-- Summary bar -->
-    <div class="card" style="margin-top:1rem; display:flex; justify-content:space-between; align-items:center;">
-      <div>
-        <div style="color:var(--muted); font-size:12px; margin-bottom:4px;">Selected (<span id="count">0</span>/{{ passengers }})</div>
-        <div style="color:var(--white); font-weight:600; font-size:14px;" id="seat-display">None</div>
-      </div>
-      <button type="submit" id="proceed-btn" disabled class="btn btn-gold" style="padding:12px 28px; opacity:0.4;">
-        Continue →
-      </button>
-    </div>
-  </form>
 </div>
 
 <script>
@@ -137,6 +162,16 @@ function toggleSeat(btn) {
   const btn2 = document.getElementById('proceed-btn');
   btn2.disabled = selected.length < max;
   btn2.style.opacity = selected.length >= max ? '1' : '0.4';
+}
+
+function goToCargo() {
+  if (selected.length < max) return false;
+  const routeId = document.querySelector('[name=route_id]').value;
+  const pax     = document.querySelector('[name=passengers]').value;
+  const date    = document.querySelector('[name=date]').value;
+  const seats   = document.getElementById('seats-input').value;
+  window.location.href = `/cargo/${routeId}?passengers=${pax}&seats=${encodeURIComponent(seats)}&date=${date}`;
+  return false;
 }
 </script>
 {% endblock %}

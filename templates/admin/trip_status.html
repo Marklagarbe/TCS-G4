@@ -1,0 +1,123 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Trip Status – Admin{% endblock %}
+{% block admin_content %}
+<div style="margin-bottom:1.5rem;">
+  <div style="font-size:11px; color:#f9a825; font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+  <h1 style="font-size:2rem; font-weight:800; color:white;">Trip Status Management</h1>
+  <p style="color:#90a4ae; margin-top:4px;">Update passengers about delays, cancellations, and departures.</p>
+</div>
+
+<!-- Add/Update Status Form -->
+<div class="card fade-up" style="margin-bottom:1.5rem;">
+  <h3 style="color:white; font-weight:700; margin-bottom:1.2rem; font-size:1rem;">📢 Post Trip Status Update</h3>
+  <form method="post" action="{{ url_for('admin_add_trip_status') }}">
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; margin-bottom:1rem;">
+      <div class="form-group">
+        <label class="form-label">Route *</label>
+        <select name="route_id" class="form-control" required>
+          <option value="">Select Route</option>
+          {% for r in routes %}
+          <option value="{{ r.id }}">{{ r.from_port }} → {{ r.to_port }} ({{ r.company }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Travel Date *</label>
+        <input type="date" name="travel_date" class="form-control" required/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status *</label>
+        <select name="status" class="form-control" id="status-select" onchange="toggleFields(this.value)">
+          <option value="on_time">🟢 On Time</option>
+          <option value="delayed">🟡 Delayed</option>
+          <option value="cancelled">🔴 Cancelled</option>
+          <option value="departed">🔵 Departed</option>
+          <option value="arrived">✅ Arrived</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="delay-fields" style="display:none;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
+        <div class="form-group">
+          <label class="form-label">Delay Reason</label>
+          <input type="text" name="delay_reason" class="form-control" placeholder="e.g. Bad weather conditions"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New ETA / Departure Time</label>
+          <input type="text" name="new_eta" class="form-control" placeholder="e.g. 3:00 PM"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label class="form-label">Announcement Message (optional)</label>
+      <textarea name="announcement" class="form-control" rows="2"
+        placeholder="e.g. We apologize for the inconvenience. The vessel is currently experiencing engine maintenance..."
+        style="resize:vertical;"></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-gold" style="padding:11px 28px;">📢 Post Update</button>
+  </form>
+</div>
+
+<!-- Current Status List -->
+<div class="card fade-up">
+  <h3 style="color:white; font-weight:700; margin-bottom:1.2rem; font-size:1rem;">📋 Current Trip Statuses ({{ statuses|length }})</h3>
+
+  {% if statuses %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Route</th><th>Date</th><th>Status</th><th>Delay Reason</th><th>New ETA</th><th>Announcement</th><th>Updated</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for ts in statuses %}
+        {% set sc = {
+          'on_time':  ('🟢','badge-success'),
+          'delayed':  ('🟡','badge-warning'),
+          'cancelled':('🔴','badge-danger'),
+          'departed': ('🔵','badge-warning'),
+          'arrived':  ('✅','badge-success')
+        } %}
+        <tr>
+          <td style="font-weight:700;">
+            {{ ts.route.from_port }} → {{ ts.route.to_port }}
+            <div style="font-size:11px; color:#90a4ae;">{{ ts.route.company }}</div>
+          </td>
+          <td>{{ ts.travel_date }}</td>
+          <td>
+            <span class="badge {{ sc.get(ts.status, ('','badge-warning'))[1] }}">
+              {{ sc.get(ts.status, ('',''))[0] }} {{ ts.status.replace('_',' ')|title }}
+            </span>
+          </td>
+          <td style="color:#90a4ae; font-size:13px;">{{ ts.delay_reason or '—' }}</td>
+          <td style="color:#f9a825; font-weight:600;">{{ ts.new_eta or '—' }}</td>
+          <td style="color:#90a4ae; font-size:12px; max-width:200px;">{{ ts.announcement or '—' }}</td>
+          <td style="color:#90a4ae; font-size:12px;">{{ ts.updated_at.strftime('%b %d, %I:%M %p') }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_delete_trip_status', status_id=ts.id) }}"
+                  onsubmit="return confirm('Remove this status?')">
+              <button class="btn btn-danger btn-sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div style="text-align:center; padding:2rem; color:#90a4ae;">
+    <div style="font-size:48px; margin-bottom:.75rem;">🟢</div>
+    <p>All trips are currently on time. No status updates posted.</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function toggleFields(val) {
+  document.getElementById('delay-fields').style.display =
+    val === 'delayed' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

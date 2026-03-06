@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My Bookings – BaybayinFerries{% endblock %}
+{% block title %}My Bookings{% endblock %}
 {% block content %}
 <div class="page-header">
   <div class="container">
@@ -8,58 +8,124 @@
     <p>{{ bookings|length }} booking(s) found</p>
   </div>
 </div>
-
 <div class="container">
   {% if bookings %}
   {% for b in bookings %}
-  <div class="card fade-up" style="margin-bottom:1rem; animation-delay:{{ loop.index0 * 0.05 }}s;">
+  <div class="card fade-up" style="margin-bottom:1rem;">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
-      <div style="display:flex; gap:2rem; align-items:center; flex-wrap:wrap;">
+      <div style="display:flex; gap:2rem; flex-wrap:wrap; align-items:center;">
         <div>
-          <div style="font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Reference</div>
-          <div style="font-family:'Playfair Display',serif; font-size:18px; font-weight:700; letter-spacing:2px; color:var(--gold);">{{ b.reference }}</div>
+          <div style="font-size:11px; color:#90a4ae; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Reference</div>
+          <div style="font-size:18px; font-weight:800; letter-spacing:2px; color:#f9a825;">{{ b.reference }}</div>
         </div>
         <div>
-          <div style="font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Route</div>
-          <div style="font-weight:700;">{{ b.route.from_port }} → {{ b.route.to_port }}</div>
-          <div style="font-size:12px; color:var(--muted);">{{ b.route.company }}</div>
+          <div style="font-size:11px; color:#90a4ae; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Route</div>
+          <div style="font-weight:700;">{{ b.route.from_port }} &rarr; {{ b.route.to_port }}</div>
+          <div style="font-size:12px; color:#90a4ae;">{{ b.route.company }}</div>
         </div>
         <div>
-          <div style="font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Seats</div>
+          <div style="font-size:11px; color:#90a4ae; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Seats</div>
           <div style="font-weight:600;">{{ b.seats or 'N/A' }}</div>
-          <div style="font-size:12px; color:var(--muted);">{{ b.passengers }} pax</div>
+          <div style="font-size:12px; color:#90a4ae;">{{ b.passengers }} pax</div>
         </div>
         <div>
-          <div style="font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Date</div>
+          <div style="font-size:11px; color:#90a4ae; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Travel Date</div>
           <div style="font-weight:600;">{{ b.travel_date or 'TBD' }}</div>
+          {% if b.reschedule_date %}
+          <div style="font-size:11px; color:#f9a825;">New: {{ b.reschedule_date }} (pending)</div>
+          {% endif %}
         </div>
         <div>
-          <div style="font-size:11px; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Total</div>
-          <div style="font-family:'Playfair Display',serif; font-size:18px; font-weight:700; color:var(--gold);">₱{{ "{:,.0f}".format(b.total_price) }}</div>
+          <div style="font-size:11px; color:#90a4ae; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px;">Total</div>
+          <div style="font-size:18px; font-weight:800; color:#f9a825;">&#8369;{{ "{:,.0f}".format(b.total_price) }}</div>
         </div>
       </div>
+
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
-        <span class="badge {{ 'badge-success' if b.status == 'confirmed' else 'badge-danger' }}">{{ b.status }}</span>
+        {% set status_colors = {'confirmed':'badge-success','cancelled':'badge-danger','rescheduled':'badge-warning','refund_requested':'badge-warning','refunded':'badge-success'} %}
+        <span class="badge {{ status_colors.get(b.status, 'badge-warning') }}">{{ b.status.replace('_',' ') }}</span>
+
         {% if b.status == 'confirmed' %}
-        <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}"
-              onsubmit="return confirm('Cancel booking {{ b.reference }}?')">
-          <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
-        </form>
+          <a href="{{ url_for('reschedule_booking', booking_id=b.id) }}" class="btn btn-outline btn-sm">Reschedule</a>
+          <a href="{{ url_for('refund_request', booking_id=b.id) }}" class="btn btn-outline btn-sm">Request Refund</a>
+          <form method="post" action="{{ url_for('cancel_booking', booking_id=b.id) }}" onsubmit="return confirm('Cancel this booking?')">
+            <button class="btn btn-danger btn-sm">Cancel</button>
+          </form>
+        {% elif b.status == 'cancelled' %}
+          <a href="{{ url_for('refund_request', booking_id=b.id) }}" class="btn btn-outline btn-sm">Request Refund</a>
         {% endif %}
-        <a href="{{ url_for('confirmation', booking_id=b.id) }}" class="btn btn-outline btn-sm">View</a>
+
+        <a href="{{ url_for('confirmation', booking_id=b.id) }}" class="btn btn-teal btn-sm">View Ticket</a>
+
+        <!-- Review button -->
+        {% if b.status in ['confirmed', 'rescheduled', 'refunded'] %}
+          {% if b.review %}
+            {% if b.review.status == 'approved' %}
+              <span style="font-size:12px; color:#80cbc4; font-weight:700;">✅ Review Submitted</span>
+            {% elif b.review.status == 'pending' %}
+              <span style="font-size:12px; color:#f9a825; font-weight:700;">⏳ Review Pending</span>
+            {% else %}
+              <a href="{{ url_for('leave_review', booking_id=b.id) }}" class="btn btn-outline btn-sm" style="border-color:#f9a825; color:#f9a825;">⭐ Re-Review</a>
+            {% endif %}
+          {% else %}
+            <a href="{{ url_for('leave_review', booking_id=b.id) }}" class="btn btn-outline btn-sm" style="border-color:#f9a825; color:#f9a825;">⭐ Leave a Review</a>
+          {% endif %}
+        {% endif %}
       </div>
     </div>
-    <div style="margin-top:10px; font-size:11px; color:var(--muted);">
-      Booked on {{ b.created_at.strftime('%B %d, %Y %I:%M %p') }} via {{ b.payment_method }}
+
+    {% if trip_statuses.get(b.id) %}
+      {% set ts = trip_statuses[b.id] %}
+      {% if ts.status != 'on_time' %}
+      {% set alert_colors = {
+        'delayed':  ('rgba(249,168,37,.1)','#f9a825','🟡'),
+        'cancelled':('rgba(198,40,40,.1)', '#ef9a9a','🔴'),
+        'departed': ('rgba(21,101,192,.1)','#90caf9','🔵'),
+        'arrived':  ('rgba(0,137,123,.1)', '#80cbc4','✅')
+      } %}
+      {% set ac = alert_colors.get(ts.status, ('rgba(255,255,255,.05)','#90a4ae','ℹ️')) %}
+      <div style="margin-top:10px; padding:10px 14px; background:{{ ac[0] }}; border-radius:8px; border-left:3px solid {{ ac[1] }}; font-size:13px;">
+        <span style="font-weight:700; color:{{ ac[1] }};">{{ ac[2] }} Trip Update:</span>
+        <span style="color:white;"> {{ ts.status.replace('_',' ')|title }}</span>
+        {% if ts.delay_reason %}<span style="color:#90a4ae;"> — {{ ts.delay_reason }}</span>{% endif %}
+        {% if ts.new_eta %}<span style="color:#f9a825; font-weight:600;"> | New ETA: {{ ts.new_eta }}</span>{% endif %}
+        {% if ts.announcement %}<br><span style="color:#90a4ae; font-size:12px;">{{ ts.announcement }}</span>{% endif %}
+      </div>
+      {% endif %}
+    {% endif %}
+
+    {% if b.review and b.review.status == 'approved' %}
+    <div style="margin-top:10px; padding:10px 14px; background:rgba(249,168,37,.06); border-radius:8px; border-left:3px solid #f9a825; font-size:13px;">
+      <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+        {% for i in range(5) %}
+          <span style="color:{{ '#f9a825' if i < b.review.rating else 'rgba(255,255,255,.15)' }}; font-size:16px;">★</span>
+        {% endfor %}
+        <span style="color:#90a4ae; font-size:11px; margin-left:4px;">Your review</span>
+      </div>
+      {% if b.review.comment %}
+      <div style="color:#e8f4fd; font-size:13px; font-style:italic;">"{{ b.review.comment }}"</div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% if b.refund_reason %}
+    <div style="margin-top:10px; padding:8px 12px; background:rgba(249,168,37,.08); border-radius:8px; border-left:3px solid #f9a825; font-size:13px; color:#90a4ae;">
+      <strong style="color:#f9a825;">Refund Reason:</strong> {{ b.refund_reason }}
+      {% if b.refund_status %} &mdash; <span style="color:white; font-weight:600;">{{ b.refund_status|upper }}</span>{% endif %}
+    </div>
+    {% endif %}
+
+    <div style="margin-top:8px; font-size:11px; color:#90a4ae;">
+      Booked {{ b.created_at.strftime('%B %d, %Y %I:%M %p') }} via {{ b.payment_method }}
     </div>
   </div>
   {% endfor %}
   {% else %}
-  <div style="text-align:center; padding:4rem 0; color:var(--muted);">
-    <div style="font-size:60px; margin-bottom:1rem;">🎫</div>
-    <h3 style="font-family:'Playfair Display',serif; font-size:1.5rem; color:var(--white); margin-bottom:.5rem;">No bookings yet</h3>
+  <div style="text-align:center; padding:4rem 0; color:#90a4ae;">
+    <div style="font-size:60px; margin-bottom:1rem;">&#127915;</div>
+    <h3 style="font-size:1.5rem; color:white; margin-bottom:.5rem;">No bookings yet</h3>
     <p>Start by searching for a trip!</p>
-    <a href="{{ url_for('index') }}" class="btn btn-gold" style="margin-top:1.5rem;">Book a Trip →</a>
+    <a href="{{ url_for('index') }}" class="btn btn-gold" style="margin-top:1.5rem;">Book a Trip &rarr;</a>
   </div>
   {% endif %}
 </div>

@@ -1,0 +1,125 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Reviews – Admin{% endblock %}
+{% block admin_content %}
+<div style="margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <div style="font-size:11px; color:#f9a825; font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+    <h1 style="font-size:2rem; font-weight:800; color:white;">Reviews</h1>
+  </div>
+  {% if pending_count > 0 %}
+  <div style="background:rgba(249,168,37,.1); border:1px solid rgba(249,168,37,.3); border-radius:10px; padding:10px 18px; display:flex; align-items:center; gap:10px;">
+    <span style="font-size:20px;">⏳</span>
+    <span style="color:#f9a825; font-weight:700; font-size:14px;">{{ pending_count }} Pending Review{{ 's' if pending_count > 1 else '' }}</span>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Filter Tabs -->
+<div style="display:flex; gap:8px; margin-bottom:1.5rem; flex-wrap:wrap;">
+  {% for val, label, icon in [('','All Reviews','📋'),('pending','Pending','⏳'),('approved','Approved','✅'),('rejected','Rejected','❌')] %}
+  <a href="{{ url_for('admin_reviews', status=val) }}"
+     style="padding:8px 18px; border-radius:20px; font-size:13px; font-weight:700; text-decoration:none;
+            background:{{ 'rgba(249,168,37,.15)' if status_filter == val else 'rgba(255,255,255,.05)' }};
+            border:1px solid {{ 'rgba(249,168,37,.4)' if status_filter == val else 'rgba(255,255,255,.1)' }};
+            color:{{ '#f9a825' if status_filter == val else '#90a4ae' }};">
+    {{ icon }} {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+{% if reviews %}
+<div style="display:flex; flex-direction:column; gap:1rem;">
+  {% for r in reviews %}
+  <div class="card" style="border-left:3px solid {{ '#f9a825' if r.status == 'pending' else ('#80cbc4' if r.status == 'approved' else '#ef9a9a') }};">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+
+      <!-- Left: Review info -->
+      <div style="flex:1; min-width:260px;">
+        <!-- Stars -->
+        <div style="display:flex; align-items:center; gap:4px; margin-bottom:8px;">
+          {% for i in range(5) %}
+            <span style="font-size:18px; color:{{ '#f9a825' if i < r.rating else 'rgba(255,255,255,.15)' }};">★</span>
+          {% endfor %}
+          <span style="font-size:13px; color:#90a4ae; margin-left:6px;">{{ r.rating }}/5</span>
+
+          <!-- Status badge -->
+          {% if r.status == 'pending' %}
+            <span style="margin-left:8px; background:rgba(249,168,37,.15); color:#f9a825; font-size:10px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:1px;">⏳ PENDING</span>
+          {% elif r.status == 'approved' %}
+            <span style="margin-left:8px; background:rgba(0,137,123,.15); color:#80cbc4; font-size:10px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:1px;">✅ APPROVED</span>
+          {% else %}
+            <span style="margin-left:8px; background:rgba(198,40,40,.15); color:#ef9a9a; font-size:10px; font-weight:800; padding:3px 10px; border-radius:20px; letter-spacing:1px;">❌ REJECTED</span>
+          {% endif %}
+        </div>
+
+        <!-- User & Route -->
+        <div style="font-size:13px; color:white; font-weight:700; margin-bottom:2px;">
+          {{ r.user.fullname }}
+          <span style="color:#90a4ae; font-weight:400; font-size:12px;">@{{ r.user.username }}</span>
+        </div>
+        <div style="font-size:12px; color:#90a4ae; margin-bottom:8px;">
+          🚢 {{ r.route.from_port }} → {{ r.route.to_port }} · {{ r.route.company }}
+          &nbsp;·&nbsp; Booking: <span style="color:#f9a825; font-weight:700;">{{ r.booking.reference }}</span>
+        </div>
+
+        <!-- Comment -->
+        {% if r.comment %}
+        <div style="background:rgba(255,255,255,.04); border-radius:8px; padding:10px 14px; font-size:13px; color:#e8f4fd; font-style:italic; border-left:2px solid rgba(255,255,255,.1);">
+          "{{ r.comment }}"
+        </div>
+        {% else %}
+        <div style="font-size:12px; color:#90a4ae; font-style:italic;">No comment provided.</div>
+        {% endif %}
+
+        <div style="font-size:11px; color:#90a4ae; margin-top:8px;">
+          Submitted {{ r.created_at.strftime('%B %d, %Y %I:%M %p') }}
+        </div>
+      </div>
+
+      <!-- Middle: Photo -->
+      {% if r.photo %}
+      <div style="flex-shrink:0;">
+        <img src="{{ url_for('static', filename='review_photos/' + r.photo) }}"
+             style="width:120px; height:120px; object-fit:cover; border-radius:10px; border:2px solid rgba(255,255,255,.1);"
+             alt="Review photo"/>
+      </div>
+      {% endif %}
+
+      <!-- Right: Actions -->
+      <div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end; flex-shrink:0;">
+        {% if r.status == 'pending' %}
+        <form method="post" action="{{ url_for('admin_approve_review', review_id=r.id) }}">
+          <button class="btn btn-teal btn-sm" style="width:110px;">✅ Approve</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_reject_review', review_id=r.id) }}">
+          <button class="btn btn-outline btn-sm" style="width:110px; border-color:#ef9a9a; color:#ef9a9a;">❌ Reject</button>
+        </form>
+        {% elif r.status == 'approved' %}
+        <form method="post" action="{{ url_for('admin_reject_review', review_id=r.id) }}">
+          <button class="btn btn-outline btn-sm" style="width:110px; border-color:#ef9a9a; color:#ef9a9a;">❌ Reject</button>
+        </form>
+        {% elif r.status == 'rejected' %}
+        <form method="post" action="{{ url_for('admin_approve_review', review_id=r.id) }}">
+          <button class="btn btn-teal btn-sm" style="width:110px;">✅ Approve</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('admin_delete_review', review_id=r.id) }}"
+              onsubmit="return confirm('Delete this review permanently?')">
+          <button class="btn btn-danger btn-sm" style="width:110px;">🗑 Delete</button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div style="text-align:center; padding:4rem 0; color:#90a4ae;">
+  <div style="font-size:60px; margin-bottom:1rem;">⭐</div>
+  <h3 style="font-size:1.5rem; color:white; margin-bottom:.5rem;">No reviews yet</h3>
+  <p>Reviews submitted by users will appear here.</p>
+</div>
+{% endif %}
+
+{% endblock %}

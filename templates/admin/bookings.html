@@ -1,32 +1,97 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Bookings – Admin{% endblock %}
+{% block title %}Manage Bookings – Admin{% endblock %}
 {% block admin_content %}
-<div style="margin-bottom:1.5rem;">
-  <div style="font-size:11px; color:var(--gold); font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
-  <h1 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">All Bookings ({{ bookings|length }})</h1>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <div style="font-size:11px; color:#f9a825; font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+    <h1 style="font-size:2rem; font-weight:800; color:white;">Manage Bookings <span style="color:#90a4ae; font-size:1rem;">({{ bookings|length }})</span></h1>
+  </div>
+  <a href="{{ url_for('admin_export_bookings') }}" class="btn btn-outline" style="font-size:13px;">&#11015; Export CSV</a>
 </div>
+
+<!-- Search & Filter -->
+<div class="card" style="margin-bottom:1.5rem;">
+  <form method="get" style="display:flex; gap:1rem; flex-wrap:wrap; align-items:flex-end;">
+    <div style="flex:1; min-width:200px;">
+      <label class="form-label">Search</label>
+      <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Reference, name, username..."/>
+    </div>
+    <div style="min-width:160px;">
+      <label class="form-label">Status</label>
+      <select name="status" class="form-control">
+        <option value="">All Statuses</option>
+        {% for s in ['confirmed','cancelled','rescheduled','refund_requested','refunded'] %}
+        <option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s.replace('_',' ')|title }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-gold">Filter</button>
+    <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline">Reset</a>
+  </form>
+</div>
+
 <div class="card fade-up">
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Ref</th><th>Passenger</th><th>Route</th><th>Seats</th><th>Date</th><th>Total</th><th>Status</th><th>Action</th></tr>
+        <tr><th>Ref</th><th>Passenger</th><th>Route</th><th>Seats</th><th>Date</th><th>Total</th><th>Status</th><th>Actions</th></tr>
       </thead>
       <tbody>
         {% for b in bookings %}
         <tr>
-          <td style="color:var(--gold); font-weight:700; font-size:13px;">{{ b.reference }}</td>
-          <td>{{ b.user.fullname }}</td>
-          <td>{{ b.route.from_port }} → {{ b.route.to_port }}</td>
-          <td>{{ b.seats or '—' }}</td>
-          <td style="color:var(--muted);">{{ b.travel_date or 'TBD' }}</td>
-          <td style="color:var(--gold); font-weight:700;">₱{{ "{:,.0f}".format(b.total_price) }}</td>
-          <td><span class="badge {{ 'badge-success' if b.status == 'confirmed' else 'badge-danger' }}">{{ b.status }}</span></td>
+          <td style="color:#f9a825; font-weight:700; font-size:13px;">{{ b.reference }}</td>
           <td>
-            {% if b.status == 'confirmed' %}
-            <form method="post" action="{{ url_for('admin_cancel_booking', booking_id=b.id) }}" style="display:inline;" onsubmit="return confirm('Cancel {{ b.reference }}?')">
-              <button class="btn btn-danger btn-sm">Cancel</button>
-            </form>
-            {% else %}—{% endif %}
+            <div style="font-weight:600;">{{ b.user.fullname }}</div>
+            <div style="font-size:11px; color:#90a4ae;">{{ b.user.username }}</div>
+          </td>
+          <td>{{ b.route.from_port }} &rarr; {{ b.route.to_port }}<br><span style="font-size:11px; color:#90a4ae;">{{ b.route.company }}</span></td>
+          <td>{{ b.seats or '—' }}</td>
+          <td>
+            {{ b.travel_date or 'TBD' }}
+            {% if b.reschedule_date %}
+            <br><span style="font-size:11px; color:#f9a825;">New: {{ b.reschedule_date }}</span>
+            {% endif %}
+          </td>
+          <td style="color:#f9a825; font-weight:700;">&#8369;{{ "{:,.0f}".format(b.total_price) }}</td>
+          <td>
+            {% set sc = {'confirmed':'badge-success','cancelled':'badge-danger','rescheduled':'badge-warning','refund_requested':'badge-warning','refunded':'badge-success'} %}
+            <span class="badge {{ sc.get(b.status,'badge-warning') }}">{{ b.status.replace('_',' ') }}</span>
+            {% if b.refund_status %}
+            <br><span class="badge badge-warning" style="margin-top:4px; font-size:10px;">Refund: {{ b.refund_status }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex; flex-direction:column; gap:5px; min-width:130px;">
+
+              {% if b.status == 'confirmed' %}
+              <form method="post" action="{{ url_for('admin_cancel_booking', booking_id=b.id) }}" onsubmit="return confirm('Cancel this booking?')">
+                <button class="btn btn-danger btn-sm" style="width:100%;">Cancel</button>
+              </form>
+              {% endif %}
+
+              {% if b.status == 'rescheduled' %}
+              <form method="post" action="{{ url_for('admin_confirm_reschedule', booking_id=b.id) }}">
+                <button class="btn btn-teal btn-sm" style="width:100%;">&#10003; Confirm Reschedule</button>
+              </form>
+              <form method="post" action="{{ url_for('admin_reject_reschedule', booking_id=b.id) }}">
+                <button class="btn btn-danger btn-sm" style="width:100%;">&#10007; Reject Reschedule</button>
+              </form>
+              {% endif %}
+
+              {% if b.status == 'refund_requested' %}
+              <div style="font-size:11px; color:#90a4ae; margin-bottom:2px;">Reason: {{ b.refund_reason }}</div>
+              <form method="post" action="{{ url_for('admin_approve_refund', booking_id=b.id) }}">
+                <button class="btn btn-teal btn-sm" style="width:100%;">&#10003; Approve Refund</button>
+              </form>
+              <form method="post" action="{{ url_for('admin_reject_refund', booking_id=b.id) }}">
+                <button class="btn btn-danger btn-sm" style="width:100%;">&#10007; Reject Refund</button>
+              </form>
+              {% endif %}
+
+              {% if b.status in ['cancelled','refunded'] %}
+              <span style="color:#90a4ae; font-size:12px;">No actions</span>
+              {% endif %}
+            </div>
           </td>
         </tr>
         {% endfor %}

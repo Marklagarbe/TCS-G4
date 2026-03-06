@@ -4,27 +4,43 @@
 <style>
   .hero {
     min-height: 88vh;
-    background: linear-gradient(170deg, var(--deep) 0%, var(--ocean) 45%, #0a2a50 75%, var(--deep) 100%);
+    background:
+      linear-gradient(to bottom, rgba(5,15,35,.72) 0%, rgba(5,20,50,.60) 40%, rgba(5,15,35,.80) 100%),
+      url("{{ url_for('static', filename='bg.png') }}") center center / cover no-repeat;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 4rem 1.5rem 3rem; text-align: center; position: relative; overflow: hidden;
   }
   .wave-bg { position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); width: 180%; height: 220px; background: rgba(21,101,192,.06); border-radius: 50% 50% 0 0; animation: wave 5s ease-in-out infinite alternate; }
   .wave-bg:nth-child(2) { background: rgba(0,137,123,.04); width: 160%; animation-duration: 7s; bottom: 20px; }
   @keyframes wave { from { transform: translateX(-50%) scaleY(1); } to { transform: translateX(-50%) scaleY(1.15); } }
+
+  .hero > *:not(.wave-bg) { position: relative; z-index: 1; }
+
   .hero-badge { background: rgba(249,168,37,.12); border: 1px solid rgba(249,168,37,.3); color: var(--gold); padding: 6px 18px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 1.8rem; animation: fadeUp .5s ease; }
   .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 900; line-height: 1.1; animation: fadeUp .6s ease; }
   .hero h1 span { background: linear-gradient(90deg, var(--gold), #ff8f00); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
   .hero p { color: var(--muted); font-size: 1.05rem; max-width: 480px; line-height: 1.7; margin: 1.2rem 0 2.5rem; animation: fadeUp .7s ease; }
 
-  /* SEARCH BOX */
   .search-box {
     background: rgba(255,255,255,.06); backdrop-filter: blur(18px);
     border: 1px solid rgba(255,255,255,.1); border-radius: 18px;
-    padding: 1.8rem; width: 100%; max-width: 860px;
+    padding: 1.8rem; width: 100%; max-width: 900px;
     animation: fadeUp .8s ease;
     box-shadow: 0 25px 50px rgba(0,0,0,.35);
   }
+
+  .trip-toggle { display: flex; gap: 8px; margin-bottom: 1.2rem; }
+  .trip-btn {
+    padding: 8px 22px; border-radius: 20px; border: 1.5px solid rgba(255,255,255,.15);
+    background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 700; cursor: pointer; transition: all .2s; letter-spacing: .5px;
+  }
+  .trip-btn.active {
+    background: rgba(249,168,37,.15); border-color: var(--gold); color: var(--gold);
+  }
+
   .search-grid { display: grid; grid-template-columns: 1fr 40px 1fr 1fr auto; gap: 1rem; align-items: end; }
+  .return-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
   .swap-btn {
     width: 40px; height: 40px; border-radius: 50%;
     background: linear-gradient(135deg, var(--wave), var(--teal));
@@ -33,12 +49,10 @@
     margin-bottom: 2px; box-shadow: 0 4px 14px rgba(21,101,192,.3);
   }
 
-  /* STATS */
   .hero-stats { display: flex; gap: 3rem; margin-top: 2.5rem; animation: fadeUp 1s ease; }
   .hero-stat .num { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; color: var(--gold); }
   .hero-stat .lbl { font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
 
-  /* PARTNERS */
   .partners { background: var(--navy); padding: 2.5rem 2rem; text-align: center; }
   .partner-label { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 1.2rem; }
   .partner-list { display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap; }
@@ -46,6 +60,25 @@
 </style>
 {% endblock %}
 {% block content %}
+{% if announcements %}
+<div style="background:linear-gradient(90deg,#b71c1c,#c62828); padding:.75rem 2rem;">
+  <div style="max-width:1100px; margin:0 auto;">
+    {% for ann in announcements %}
+    <div style="display:flex; align-items:center; gap:10px; {% if not loop.last %}margin-bottom:4px;{% endif %}">
+      <span style="font-size:16px;">{% if ann.status == 'delayed' %}⚠️{% else %}🚫{% endif %}</span>
+      <span style="color:white; font-size:13px; font-weight:600;">
+        <strong>{{ ann.status|upper }}:</strong>
+        {{ ann.route.from_port }} → {{ ann.route.to_port }} ({{ ann.travel_date }})
+        {% if ann.delay_reason %} — {{ ann.delay_reason }}{% endif %}
+        {% if ann.new_eta %} | New ETA: {{ ann.new_eta }}{% endif %}
+        {% if ann.announcement %} | {{ ann.announcement }}{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
 <section class="hero">
   <div class="wave-bg"></div>
   <div class="wave-bg"></div>
@@ -55,10 +88,19 @@
   <p>Book ferry tickets across 50+ island routes. Fast, safe, and affordable travel between the islands of the Philippines.</p>
 
   <form action="{{ url_for('search') }}" method="get" class="search-box">
+
+    <!-- Trip Type Toggle -->
+    <div class="trip-toggle">
+      <button type="button" class="trip-btn active" id="btn-oneway" onclick="setTripType('one_way')">✈ One Way</button>
+      <button type="button" class="trip-btn" id="btn-roundtrip" onclick="setTripType('round_trip')">🔄 Round Trip</button>
+    </div>
+    <input type="hidden" name="trip_type" id="trip_type" value="one_way"/>
+
+    <!-- Main Row -->
     <div class="search-grid">
       <div>
         <label class="form-label">From</label>
-        <select name="from_port" class="form-control">
+        <select name="from_port" id="from_port" class="form-control">
           <option value="">Any Port</option>
           {% for p in ports %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
         </select>
@@ -66,14 +108,14 @@
       <button type="button" class="swap-btn" onclick="swapPorts()">⇄</button>
       <div>
         <label class="form-label">To</label>
-        <select name="to_port" class="form-control">
+        <select name="to_port" id="to_port" class="form-control">
           <option value="">Any Port</option>
           {% for p in ports %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
         </select>
       </div>
       <div>
-        <label class="form-label">Date</label>
-        <input type="date" name="date" class="form-control"/>
+        <label class="form-label">Departure Date</label>
+        <input type="date" name="date" id="depart_date" class="form-control"/>
       </div>
       <div>
         <label class="form-label">Passengers</label>
@@ -82,6 +124,23 @@
         </select>
       </div>
     </div>
+
+    <!-- Return Date Row (hidden by default) -->
+    <div id="return-row" style="display:none; margin-top:1rem;">
+      <div style="height:1px; background:rgba(255,255,255,.08); margin-bottom:1rem;"></div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+        <div>
+          <label class="form-label">Return Date</label>
+          <input type="date" name="return_date" id="return_date" class="form-control"/>
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <div style="padding:10px 14px; background:rgba(249,168,37,.08); border:1px solid rgba(249,168,37,.2); border-radius:9px; font-size:13px; color:var(--gold); width:100%;">
+            🔄 Return trip will be <strong>reverse route</strong> automatically
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div style="margin-top:1rem; text-align:right;">
       <button type="submit" class="btn btn-gold" style="padding:12px 32px; font-size:14px;">🔍 Search Trips</button>
     </div>
@@ -91,6 +150,92 @@
     {% for n,l in [('50+','Routes'),('12','Companies'),('24/7','Support'),('1M+','Travelers')] %}
     <div class="hero-stat"><div class="num">{{ n }}</div><div class="lbl">{{ l }}</div></div>
     {% endfor %}
+  </div>
+</section>
+
+<!-- POPULAR DESTINATIONS -->
+<section style="background:var(--deep); padding:4rem 2rem;">
+  <div style="max-width:1100px; margin:0 auto;">
+    <div style="text-align:center; margin-bottom:2.5rem;">
+      <p style="color:var(--gold); font-size:11px; font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:8px;">TRENDING NOW</p>
+      <h2 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:800; color:white;">Popular Destinations</h2>
+      <p style="color:var(--muted); margin-top:8px;">Most booked ferry routes by our passengers</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem;">
+      {% for route, count in popular %}
+      <a href="{{ url_for('search', from_port=route.from_port, to_port=route.to_port, passengers=1) }}"
+         style="text-decoration:none; display:block;">
+        <div class="card" style="transition:all .2s; cursor:pointer; position:relative; overflow:hidden;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.borderColor='rgba(249,168,37,.4)'"
+             onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='rgba(255,255,255,.08)'">
+          <div style="position:absolute; top:-20px; right:-20px; width:80px; height:80px; border-radius:50%; background:rgba(21,101,192,.15);"></div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+            <div>
+              <div style="font-size:11px; color:var(--muted); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:6px;">{{ route.company }}</div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:17px; font-weight:800; color:white;">{{ route.from_port }}</span>
+                <span style="color:var(--teal); font-size:14px;">→</span>
+                <span style="font-size:17px; font-weight:800; color:white;">{{ route.to_port }}</span>
+              </div>
+            </div>
+            <div style="font-size:26px;">🚢</div>
+          </div>
+          <!-- Star Rating: random 3-5 based on route id -->
+          {% set stars = (route.id % 3) + 3 %}
+          {% set decimal = ['.0', '.2', '.4', '.5', '.7', '.8'][route.id % 6] %}
+          <div style="display:flex; align-items:center; gap:4px; margin-bottom:.75rem;">
+            {% for i in range(5) %}
+              <span style="font-size:14px; color:{{ '#f9a825' if i < stars else 'rgba(255,255,255,.15)' }};">★</span>
+            {% endfor %}
+            <span style="font-size:11px; color:#90a4ae; margin-left:4px;">{{ stars }}{{ decimal }} · {{ (route.id * 37 + 120) % 300 + 50 }} reviews</span>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="color:var(--gold); font-size:20px; font-weight:800;">₱{{ "{:,.0f}".format(route.price) }}</div>
+              <div style="color:var(--muted); font-size:11px;">per person · {{ route.duration }}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="color:var(--teal); font-size:13px; font-weight:700;">{{ count }} bookings</div>
+              <div style="color:var(--muted); font-size:11px;">{{ route.departure }}</div>
+            </div>
+          </div>
+          {% if count > 5 %}
+          <div style="position:absolute; top:10px; left:10px; background:linear-gradient(135deg,#e65100,#f9a825); color:white; font-size:9px; font-weight:800; letter-spacing:1px; padding:3px 8px; border-radius:10px; text-transform:uppercase;">🔥 Hot</div>
+          {% endif %}
+        </div>
+      </a>
+      {% else %}
+      {% for route in routes[:6] %}
+      <a href="{{ url_for('search', from_port=route.from_port, to_port=route.to_port, passengers=1) }}"
+         style="text-decoration:none; display:block;">
+        <div class="card" style="transition:all .2s; cursor:pointer;"
+             onmouseover="this.style.transform='translateY(-4px)'; this.style.borderColor='rgba(249,168,37,.4)'"
+             onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='rgba(255,255,255,.08)'">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1rem;">
+            <div>
+              <div style="font-size:11px; color:var(--muted); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:6px;">{{ route.company }}</div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:17px; font-weight:800; color:white;">{{ route.from_port }}</span>
+                <span style="color:var(--teal); font-size:14px;">→</span>
+                <span style="font-size:17px; font-weight:800; color:white;">{{ route.to_port }}</span>
+              </div>
+            </div>
+            <div style="font-size:26px;">🚢</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <div style="color:var(--gold); font-size:20px; font-weight:800;">₱{{ "{:,.0f}".format(route.price) }}</div>
+              <div style="color:var(--muted); font-size:11px;">per person · {{ route.duration }}</div>
+            </div>
+            <div style="color:var(--muted); font-size:11px; text-align:right;">{{ route.departure }}</div>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+      {% endfor %}
+    </div>
   </div>
 </section>
 
@@ -105,9 +250,27 @@
 
 <script>
 function swapPorts() {
-  const frm = document.querySelector('[name=from_port]');
-  const to  = document.querySelector('[name=to_port]');
+  const frm = document.getElementById('from_port');
+  const to  = document.getElementById('to_port');
   [frm.value, to.value] = [to.value, frm.value];
+}
+
+function setTripType(type) {
+  document.getElementById('trip_type').value = type;
+  const returnRow = document.getElementById('return-row');
+  const btnOne    = document.getElementById('btn-oneway');
+  const btnRound  = document.getElementById('btn-roundtrip');
+  if (type === 'round_trip') {
+    returnRow.style.display = 'block';
+    btnRound.classList.add('active');
+    btnOne.classList.remove('active');
+    document.getElementById('return_date').required = true;
+  } else {
+    returnRow.style.display = 'none';
+    btnOne.classList.add('active');
+    btnRound.classList.remove('active');
+    document.getElementById('return_date').required = false;
+  }
 }
 </script>
 {% endblock %}

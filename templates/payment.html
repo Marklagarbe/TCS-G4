@@ -61,9 +61,61 @@
           </div>
         </div>
 
-        <div id="ewallet-msg" style="display:none; text-align:center; padding:2rem; color:var(--muted);">
-          <div style="font-size:48px; margin-bottom:.75rem;" id="ewallet-icon">📱</div>
-          <p id="ewallet-text">You'll be redirected to GCash to complete payment.</p>
+        <div id="ewallet-msg" style="display:none; text-align:center; padding:1.5rem; color:var(--muted);">
+
+          <!-- GCash -->
+          <div id="gcash-content" style="display:none;">
+            <div style="background:linear-gradient(135deg,#0070f3,#00a3e0); border-radius:16px; padding:1.5rem; margin-bottom:1rem;">
+              <div style="font-size:13px; font-weight:800; color:white; letter-spacing:2px; margin-bottom:1rem;">GCASH PAYMENT</div>
+              <!-- QR Code placeholder — replace src with your actual GCash QR image -->
+              <div style="background:white; border-radius:12px; padding:12px; display:inline-block; margin-bottom:1rem;">
+                <img src="{{ url_for('static', filename='gcash_qr.png') }}"
+                     onerror="this.style.display='none'; document.getElementById('qr-fallback-gcash').style.display='flex';"
+                     style="width:180px; height:220px; object-fit:contain; display:block;" alt="GCash QR Code"/>
+                <div id="qr-fallback-gcash" style="display:none; width:160px; height:160px; align-items:center; justify-content:center; flex-direction:column; gap:8px;">
+                  <div style="font-size:48px;">📱</div>
+                  <div style="font-size:11px; color:#666; text-align:center;">Upload gcash_qr.png<br>to static folder</div>
+                </div>
+              </div>
+              <div style="color:white; font-size:13px; font-weight:700;">Scan with GCash App</div>
+              <div style="color:rgba(255,255,255,.7); font-size:12px; margin-top:4px;">BaybayinFerries · Account Name</div>
+            </div>
+            <div style="padding:10px 14px; background:rgba(0,112,243,.1); border:1px solid rgba(0,112,243,.25); border-radius:10px; font-size:12px; color:#90caf9; text-align:left;">
+              <div style="font-weight:700; margin-bottom:4px;">📋 Instructions:</div>
+              <div>1. Open your GCash app</div>
+              <div>2. Tap <strong>Scan QR</strong></div>
+              <div>3. Scan the code above</div>
+              <div>4. Enter exact amount: <strong style="color:#f9a825;">₱<span id="gcash-amount">0</span></strong></div>
+              <div>5. Take a screenshot as proof then click Pay below</div>
+            </div>
+          </div>
+
+          <!-- Maya -->
+          <div id="maya-content" style="display:none;">
+            <div style="background:linear-gradient(135deg,#00b14f,#007a37); border-radius:16px; padding:1.5rem; margin-bottom:1rem;">
+              <div style="font-size:13px; font-weight:800; color:white; letter-spacing:2px; margin-bottom:1rem;">MAYA PAYMENT</div>
+              <div style="background:white; border-radius:12px; padding:12px; display:inline-block; margin-bottom:1rem;">
+                <img src="{{ url_for('static', filename='maya_qr.png') }}"
+                     onerror="this.style.display='none'; document.getElementById('qr-fallback-maya').style.display='flex';"
+                     style="width:180px; height:220px; object-fit:contain; display:block;" alt="Maya QR Code"/>
+                <div id="qr-fallback-maya" style="display:none; width:160px; height:160px; align-items:center; justify-content:center; flex-direction:column; gap:8px;">
+                  <div style="font-size:48px;">🟢</div>
+                  <div style="font-size:11px; color:#666; text-align:center;">Upload maya_qr.png<br>to static folder</div>
+                </div>
+              </div>
+              <div style="color:white; font-size:13px; font-weight:700;">Scan with Maya App</div>
+              <div style="color:rgba(255,255,255,.7); font-size:12px; margin-top:4px;">BaybayinFerries · Account Name</div>
+            </div>
+            <div style="padding:10px 14px; background:rgba(0,177,79,.1); border:1px solid rgba(0,177,79,.25); border-radius:10px; font-size:12px; color:#80cbc4; text-align:left;">
+              <div style="font-weight:700; margin-bottom:4px;">📋 Instructions:</div>
+              <div>1. Open your Maya app</div>
+              <div>2. Tap <strong>Pay QR</strong></div>
+              <div>3. Scan the code above</div>
+              <div>4. Enter exact amount: <strong style="color:#f9a825;">₱<span id="maya-amount">0</span></strong></div>
+              <div>5. Take a screenshot as proof then click Pay below</div>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>
@@ -77,7 +129,6 @@
           ('Company', route.company),
           ('Departure', route.departure),
           ('Date', date or 'TBD'),
-          ('Passengers', passengers),
           ('Seats', seats)
         ] %}
         <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.05);">
@@ -85,22 +136,72 @@
           <span style="color:var(--white); font-size:13px; font-weight:600;">{{ v }}</span>
         </div>
         {% endfor %}
+
+        <!-- Passenger type breakdown -->
+        {% if pax_data %}
+        <div style="padding:9px 0; border-bottom:1px solid rgba(255,255,255,.05);">
+          <div style="color:var(--muted); font-size:13px; margin-bottom:6px;">Passengers</div>
+          {% set pax_labels = [('adult','Adult','#90caf9',base_price),('child','Child (20% off)','#80cbc4',base_price*0.8),('senior','Senior (20% off)','#f9a825',base_price*0.8),('pwd','PWD (20% off)','#ce93d8',base_price*0.8)] %}
+          {% for key,lbl,clr,price in pax_labels %}
+            {% if pax_data.get(key, 0) > 0 %}
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+              <span style="color:{{ clr }};">{{ lbl }} x{{ pax_data[key] }}</span>
+              <span style="color:white; font-weight:600;">₱{{ "{:,.2f}".format(price * pax_data[key]) }}</span>
+            </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% else %}
+        <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.05);">
+          <span style="color:var(--muted); font-size:13px;">Passengers</span>
+          <span style="color:var(--white); font-size:13px; font-weight:600;">{{ passengers }}</span>
+        </div>
+        {% endif %}
+
+        <!-- FIXED: Base fare always shown, cargo fee shown only when > 0 -->
+        <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.05);">
+          <span style="color:#90a4ae; font-size:13px;">Base Fare</span>
+          <span style="color:white; font-size:13px; font-weight:600;">₱{{ "{:,.2f}".format(total) }}</span>
+        </div>
+        {% if cargo_fee and cargo_fee > 0 %}
+        <div style="display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid rgba(255,255,255,.05);">
+          <span style="color:#90a4ae; font-size:13px;">🚗 Cargo Fee</span>
+          <span style="color:#f9a825; font-size:13px; font-weight:600;">+₱{{ "{:,.2f}".format(cargo_fee) }}</span>
+        </div>
+        {% endif %}
+
         <div style="display:flex; justify-content:space-between; padding:1rem 0 .5rem; border-top:1px solid rgba(255,255,255,.12); margin-top:.5rem;">
           <span style="font-weight:700;">TOTAL</span>
           <span style="font-family:'Playfair Display',serif; font-size:24px; font-weight:700; color:var(--gold);">
-            ₱{{ "{:,.0f}".format(total) }}
+            ₱{{ "{:,.0f}".format(total + (cargo_fee or 0)) }}
           </span>
         </div>
 
         <form method="post" action="{{ url_for('confirm_booking') }}" id="pay-form">
-          <input type="hidden" name="route_id" value="{{ route.id }}"/>
-          <input type="hidden" name="passengers" value="{{ passengers }}"/>
-          <input type="hidden" name="seats" value="{{ seats }}"/>
-          <input type="hidden" name="date" value="{{ date }}"/>
+          <input type="hidden" name="route_id"       value="{{ route.id }}"/>
+          <input type="hidden" name="passengers"     value="{{ passengers }}"/>
+          <input type="hidden" name="seats"          value="{{ seats }}"/>
+          <input type="hidden" name="date"           value="{{ date }}"/>
           <input type="hidden" name="payment_method" id="method-input" value="card"/>
+          {% if pax_data %}
+          <input type="hidden" name="pax_adult"  value="{{ pax_data.get('adult', passengers) }}"/>
+          <input type="hidden" name="pax_child"  value="{{ pax_data.get('child', 0) }}"/>
+          <input type="hidden" name="pax_senior" value="{{ pax_data.get('senior', 0) }}"/>
+          <input type="hidden" name="pax_pwd"    value="{{ pax_data.get('pwd', 0) }}"/>
+          {% endif %}
+          {% if cargo_data %}
+          <input type="hidden" name="has_vehicle"    value="{{ 'on' if cargo_data.has_vehicle else '' }}"/>
+          <input type="hidden" name="vehicle_type"   value="{{ cargo_data.vehicle_type }}"/>
+          <input type="hidden" name="vehicle_plate"  value="{{ cargo_data.vehicle_plate }}"/>
+          <input type="hidden" name="has_animal"     value="{{ 'on' if cargo_data.has_animal else '' }}"/>
+          <input type="hidden" name="animal_details" value="{{ cargo_data.animal_details }}"/>
+          <input type="hidden" name="has_cargo"      value="{{ 'on' if cargo_data.has_cargo else '' }}"/>
+          <input type="hidden" name="cargo_details"  value="{{ cargo_data.cargo_details }}"/>
+          <input type="hidden" name="special_notes"  value="{{ cargo_data.special_notes }}"/>
+          {% endif %}
           <button type="submit" class="btn btn-gold" onclick="return confirmPay(event)"
             style="width:100%; padding:14px; font-size:15px; margin-top:.75rem;">
-            Pay ₱{{ "{:,.0f}".format(total) }} →
+            Pay ₱{{ "{:,.0f}".format(total + (cargo_fee or 0)) }} →
           </button>
         </form>
 
@@ -120,13 +221,18 @@ function selectMethod(m) {
   ['card','gcash','maya'].forEach(id => {
     const btn = document.getElementById('meth-' + id);
     btn.style.borderColor = id === m ? 'var(--gold)' : 'rgba(255,255,255,.2)';
-    btn.style.color = id === m ? 'var(--gold)' : 'var(--foam)';
+    btn.style.color       = id === m ? 'var(--gold)' : 'var(--foam)';
   });
   document.getElementById('card-fields').style.display = m === 'card' ? 'block' : 'none';
   const ew = document.getElementById('ewallet-msg');
   ew.style.display = m !== 'card' ? 'block' : 'none';
-  if (m === 'gcash') { document.getElementById('ewallet-icon').textContent='📱'; document.getElementById('ewallet-text').textContent="You'll be redirected to GCash to complete payment."; }
-  if (m === 'maya')  { document.getElementById('ewallet-icon').textContent='🟢'; document.getElementById('ewallet-text').textContent="You'll be redirected to Maya to complete payment."; }
+  document.getElementById('gcash-content').style.display = m === 'gcash' ? 'block' : 'none';
+  document.getElementById('maya-content').style.display  = m === 'maya'  ? 'block' : 'none';
+
+  // Update amount displays
+  const total = document.querySelector('.btn-gold[type=submit]').textContent.replace(/[^0-9,]/g,'').replace(',','');
+  if (document.getElementById('gcash-amount')) document.getElementById('gcash-amount').textContent = total;
+  if (document.getElementById('maya-amount'))  document.getElementById('maya-amount').textContent  = total;
 }
 
 function confirmPay(e) {

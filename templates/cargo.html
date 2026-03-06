@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Special Items Declaration – BaybayinFerries{% endblock %}
+{% block head %}
+<style>
+  .cargo-card {
+    background: rgba(255,255,255,.04);
+    border: 2px solid rgba(255,255,255,.08);
+    border-radius: 14px; padding: 1.2rem 1.4rem;
+    cursor: pointer; transition: all .2s;
+    user-select: none;
+  }
+  .cargo-card:hover { border-color: rgba(249,168,37,.3); background: rgba(249,168,37,.04); }
+  .cargo-card.selected { border-color: #f9a825; background: rgba(249,168,37,.08); }
+  .cargo-card input[type=checkbox] { display:none; }
+  .cargo-icon { font-size: 2rem; margin-bottom: .5rem; }
+  .cargo-title { font-weight: 700; font-size: 15px; color: white; }
+  .cargo-desc { font-size: 12px; color: #90a4ae; margin-top: 3px; }
+  .cargo-fee { font-size: 13px; color: #f9a825; font-weight: 700; margin-top: 6px; }
+  .extra-fields { display:none; margin-top:1rem; padding-top:1rem; border-top:1px solid rgba(255,255,255,.08); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container" style="text-align:center;">
+    <p class="eyebrow">Step 2.5 of 4 – Special Items</p>
+    <h1>Special Items Declaration</h1>
+    <p>{{ route.from_port }} → {{ route.to_port }} · Do you have anything special to bring?</p>
+  </div>
+</div>
+
+<div class="container" style="max-width:760px;">
+
+  <form method="post" action="{{ url_for('payment') }}" id="cargo-form">
+    <input type="hidden" name="route_id" value="{{ route.id }}"/>
+    <input type="hidden" name="passengers" value="{{ passengers }}"/>
+    <input type="hidden" name="seats" value="{{ seats }}"/>
+    <input type="hidden" name="date" value="{{ date }}"/>
+
+    <!-- Passenger Type Breakdown -->
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h3 style="color:white; font-weight:700; font-size:15px; margin-bottom:.4rem;">👥 Passenger Type Breakdown</h3>
+      <p style="color:#90a4ae; font-size:12px; margin-bottom:1.2rem;">Per RA 9994 (Senior Citizens) & RA 7277 (PWD Act) — 20% discount applies.</p>
+
+      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem;">
+        {% for ptype, icon, label, desc, color in [
+          ('adult',  '🧑', 'Adult',         'Full fare',           '#1565c0'),
+          ('child',  '👶', 'Child',          '20% off · Ages 2–11', '#00897b'),
+          ('senior', '👴', 'Senior Citizen', '20% off · 60+ yrs',   '#f9a825'),
+          ('pwd',    '♿', 'PWD',            '20% off · w/ ID',     '#7b1fa2')
+        ] %}
+        <div style="background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:1rem; text-align:center;">
+          <div style="font-size:28px; margin-bottom:6px;">{{ icon }}</div>
+          <div style="font-weight:700; font-size:14px; color:white; margin-bottom:2px;">{{ label }}</div>
+          <div style="font-size:11px; color:#90a4ae; margin-bottom:10px;">{{ desc }}</div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
+            <button type="button" onclick="adjustPax('{{ ptype }}', -1)"
+              style="width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); color:white; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;">−</button>
+            <span id="disp-{{ ptype }}" style="font-size:20px; font-weight:800; color:{{ color }}; min-width:24px;">{{ '1' if ptype == 'adult' else '0' }}</span>
+            <button type="button" onclick="adjustPax('{{ ptype }}', 1)"
+              style="width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); color:white; font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center;">+</button>
+          </div>
+          <input type="hidden" name="pax_{{ ptype }}" id="pax-{{ ptype }}" value="{{ '1' if ptype == 'adult' else '0' }}"/>
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Fare breakdown preview -->
+      <div id="fare-preview" style="margin-top:1.2rem; padding:1rem; background:rgba(255,255,255,.03); border-radius:10px; border:1px solid rgba(255,255,255,.06);">
+        <div style="font-size:11px; color:#90a4ae; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:.75rem;">Fare Breakdown Preview</div>
+        <div id="fare-lines" style="font-size:13px;"></div>
+        <div style="border-top:1px solid rgba(255,255,255,.08); margin-top:8px; padding-top:8px; display:flex; justify-content:space-between;">
+          <span style="color:white; font-weight:700;">Subtotal (Fare Only)</span>
+          <span id="fare-subtotal" style="color:#f9a825; font-weight:800; font-size:16px;">₱0</span>
+        </div>
+      </div>
+
+      <div id="pax-error" style="display:none; margin-top:.75rem; padding:10px 14px; background:rgba(198,40,40,.15); border:1px solid rgba(198,40,40,.3); border-radius:8px; color:#ef9a9a; font-size:13px;">
+        ⚠️ Total passengers must equal the number of seats selected ({{ passengers }}).
+      </div>
+    </div>
+
+    <!-- Info box -->
+    <div style="padding:12px 16px; background:rgba(21,101,192,.1); border:1px solid rgba(21,101,192,.25); border-radius:10px; margin-bottom:1.5rem; font-size:13px; color:#90caf9;">
+      ℹ️ Declaring special items ensures proper handling and compliance with MARINA regulations. Additional fees apply.
+    </div>
+
+    <!-- Items Grid -->
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; margin-bottom:1.5rem;">
+
+      <!-- Vehicle -->
+      <div class="cargo-card" id="card-vehicle" onclick="toggleCard('vehicle')">
+        <input type="checkbox" name="has_vehicle" id="chk-vehicle"/>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div class="cargo-icon">🚗</div>
+            <div class="cargo-title">Vehicle</div>
+            <div class="cargo-desc">Motorcycle, car, van, truck, bus</div>
+            <div class="cargo-fee">From ₱500</div>
+          </div>
+          <div id="chk-icon-vehicle" style="font-size:20px; opacity:0;">✅</div>
+        </div>
+        <div class="extra-fields" id="extra-vehicle">
+          <div class="form-group">
+            <label class="form-label">Vehicle Type</label>
+            <select name="vehicle_type" class="form-control" onclick="event.stopPropagation()">
+              <option value="motorcycle">🏍️ Motorcycle — ₱500</option>
+              <option value="car">🚗 Car / Sedan — ₱2,000</option>
+              <option value="suv_van">🚙 SUV / Van — ₱2,500</option>
+              <option value="truck">🚛 Truck — ₱5,000</option>
+              <option value="bus">🚌 Bus — ₱8,000</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-top:.75rem;">
+            <label class="form-label">Plate Number</label>
+            <input type="text" name="vehicle_plate" class="form-control" placeholder="e.g. ABC 1234" onclick="event.stopPropagation()" style="text-transform:uppercase;"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Animals -->
+      <div class="cargo-card" id="card-animal" onclick="toggleCard('animal')">
+        <input type="checkbox" name="has_animal" id="chk-animal"/>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div class="cargo-icon">🐾</div>
+            <div class="cargo-title">Live Animals</div>
+            <div class="cargo-desc">Pets, livestock, poultry</div>
+            <div class="cargo-fee">₱300 per declaration</div>
+          </div>
+          <div id="chk-icon-animal" style="font-size:20px; opacity:0;">✅</div>
+        </div>
+        <div class="extra-fields" id="extra-animal">
+          <div class="form-group">
+            <label class="form-label">Animal Details</label>
+            <input type="text" name="animal_details" class="form-control"
+              placeholder="e.g. 1 dog (Labrador), 2 cats" onclick="event.stopPropagation()"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cargo -->
+      <div class="cargo-card" id="card-cargo" onclick="toggleCard('cargo')">
+        <input type="checkbox" name="has_cargo" id="chk-cargo"/>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div class="cargo-icon">📦</div>
+            <div class="cargo-title">Cargo / Baggage</div>
+            <div class="cargo-desc">Oversized or heavy items</div>
+            <div class="cargo-fee">₱200 per declaration</div>
+          </div>
+          <div id="chk-icon-cargo" style="font-size:20px; opacity:0;">✅</div>
+        </div>
+        <div class="extra-fields" id="extra-cargo">
+          <div class="form-group">
+            <label class="form-label">Cargo Description</label>
+            <input type="text" name="cargo_details" class="form-control"
+              placeholder="e.g. 3 sacks of rice, appliances" onclick="event.stopPropagation()"/>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Other important items (no extra fee) -->
+    <div class="card" style="margin-bottom:1.5rem;">
+      <h3 style="color:white; font-weight:700; font-size:14px; margin-bottom:1rem;">📋 Other Important Items to Declare</h3>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-bottom:1rem;">
+        {% for icon, label, name in [
+          ('💊','Medications / Medical Equipment','med'),
+          ('⚡','Electronics / Fragile Items','electronics'),
+          ('🧪','Chemicals / Hazardous Materials','chemicals'),
+          ('🎸','Musical Instruments','instruments'),
+          ('🏄','Sports / Recreation Equipment','sports'),
+          ('📷','Valuable Items (cameras, jewelry)','valuables')
+        ] %}
+        <label style="display:flex; align-items:center; gap:10px; padding:10px 12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:8px; cursor:pointer;">
+          <input type="checkbox" name="item_{{ name }}" style="width:16px; height:16px; accent-color:#f9a825; cursor:pointer;"/>
+          <span style="font-size:16px;">{{ icon }}</span>
+          <span style="font-size:13px; color:var(--foam);">{{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Special Notes -->
+    <div class="card" style="margin-bottom:1.5rem;">
+      <div class="form-group">
+        <label class="form-label">Special Notes / Requests</label>
+        <textarea name="special_notes" class="form-control" rows="3"
+          placeholder="e.g. Need wheelchair assistance, traveling with elderly passenger, fragile items need special care..."
+          style="resize:vertical;"></textarea>
+      </div>
+    </div>
+
+    <!-- Fee Summary — FIXED: removed duplicate style attribute -->
+    <div class="card" id="fee-summary" style="margin-bottom:1.5rem; display:none;">
+      <h3 style="color:white; font-weight:700; font-size:14px; margin-bottom:.75rem;">💰 Cargo Fee Estimate</h3>
+      <div id="fee-breakdown" style="color:#90a4ae; font-size:13px;">Select items above to see fees.</div>
+    </div>
+
+    <!-- Actions -->
+    <div style="display:flex; gap:12px; justify-content:space-between;">
+      <button type="submit" name="skip_cargo" value="1" class="btn btn-outline" style="padding:13px 28px;">
+        Skip — No Special Items
+      </button>
+      <button type="submit" class="btn btn-gold" style="padding:13px 36px; font-size:15px;">
+        Continue to Payment →
+      </button>
+    </div>
+
+  </form>
+</div>
+
+<script>
+const fees = { vehicle: { motorcycle:500, car:2000, suv_van:2500, truck:5000, bus:8000 }, animal: 300, cargo: 200 };
+const selected = { vehicle: false, animal: false, cargo: false };
+
+function toggleCard(type) {
+  selected[type] = !selected[type];
+  const card  = document.getElementById('card-' + type);
+  const chk   = document.getElementById('chk-' + type);
+  const icon  = document.getElementById('chk-icon-' + type);
+  const extra = document.getElementById('extra-' + type);
+
+  chk.checked = selected[type];
+  card.classList.toggle('selected', selected[type]);
+  icon.style.opacity = selected[type] ? '1' : '0';
+  extra.style.display = selected[type] ? 'block' : 'none';
+  updateFees();
+}
+
+function updateFees() {
+  let total = 0; let lines = [];
+  if (selected.vehicle) {
+    const vtype = document.querySelector('[name=vehicle_type]').value;
+    const vfee = fees.vehicle[vtype] || 1000;
+    total += vfee;
+    const labels = {motorcycle:'Motorcycle',car:'Car',suv_van:'SUV/Van',truck:'Truck',bus:'Bus'};
+    lines.push(`🚗 ${labels[vtype] || 'Vehicle'}: ₱${vfee.toLocaleString()}`);
+  }
+  if (selected.animal) { total += 300; lines.push('🐾 Live Animals: ₱300'); }
+  if (selected.cargo)  { total += 200; lines.push('📦 Cargo/Baggage: ₱200'); }
+
+  const summary = document.getElementById('fee-summary');
+  const breakdown = document.getElementById('fee-breakdown');
+  if (lines.length > 0) {
+    summary.style.display = 'block';
+    breakdown.innerHTML = lines.map(l => `<div style="margin-bottom:4px;">${l}</div>`).join('')
+      + `<div style="border-top:1px solid rgba(255,255,255,.1); margin-top:8px; padding-top:8px; color:#f9a825; font-weight:700; font-size:15px;">Total Cargo Fee: ₱${total.toLocaleString()}</div>`;
+  } else {
+    summary.style.display = 'none';
+  }
+}
+
+document.querySelector('[name=vehicle_type]').addEventListener('change', updateFees);
+
+const BASE_PRICE = {{ route.price }};
+const maxPax = {{ passengers }};
+const paxCounts = { adult: maxPax, child: 0, senior: 0, pwd: 0 };
+
+document.getElementById('pax-adult').value = maxPax;
+document.getElementById('disp-adult').textContent = maxPax;
+
+function adjustPax(type, delta) {
+  const newVal = paxCounts[type] + delta;
+  if (newVal < 0) return;
+  const total = Object.values(paxCounts).reduce((a,b) => a+b, 0) - paxCounts[type] + newVal;
+  if (total > maxPax) {
+    document.getElementById('pax-error').style.display = 'block';
+    setTimeout(() => document.getElementById('pax-error').style.display = 'none', 2000);
+    return;
+  }
+  paxCounts[type] = newVal;
+  document.getElementById('disp-' + type).textContent = newVal;
+  document.getElementById('pax-' + type).value = newVal;
+  updateFarePreview();
+}
+
+function updateFarePreview() {
+  const disc = BASE_PRICE * 0.80;
+  const lines = [];
+  let subtotal = 0;
+  const defs = [
+    ['adult',  'Adult',           BASE_PRICE, '#90caf9'],
+    ['child',  'Child (20% off)', disc,       '#80cbc4'],
+    ['senior', 'Senior (20% off)',disc,       '#f9a825'],
+    ['pwd',    'PWD (20% off)',   disc,       '#ce93d8'],
+  ];
+  defs.forEach(([k, lbl, price, clr]) => {
+    if (paxCounts[k] > 0) {
+      const amt = paxCounts[k] * price;
+      subtotal += amt;
+      lines.push(`<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:#90a4ae;">${lbl} x${paxCounts[k]}</span><span style="color:${clr};font-weight:600;">₱${amt.toLocaleString('en-PH',{minimumFractionDigits:2})}</span></div>`);
+    }
+  });
+  document.getElementById('fare-lines').innerHTML = lines.join('') || '<span style="color:#90a4ae;">No passengers selected.</span>';
+  document.getElementById('fare-subtotal').textContent = '₱' + subtotal.toLocaleString('en-PH', {minimumFractionDigits:2});
+}
+
+document.getElementById('cargo-form').addEventListener('submit', function(e) {
+  const btn = e.submitter;
+  if (btn && btn.name === 'skip_cargo') return;
+  const total = Object.values(paxCounts).reduce((a,b) => a+b, 0);
+  if (total !== maxPax) {
+    e.preventDefault();
+    document.getElementById('pax-error').style.display = 'block';
+  }
+});
+
+updateFarePreview();
+</script>
+{% endblock %}

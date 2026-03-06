@@ -1,26 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
 <div style="display:flex; min-height:calc(100vh - 62px);">
-  <!-- Sidebar -->
-  <aside style="width:220px; background:var(--navy); border-right:1px solid rgba(255,255,255,.07); padding:1.5rem 0; flex-shrink:0; position:sticky; top:62px; height:calc(100vh - 62px);">
+  <aside style="width:230px; background:#0d2144; border-right:1px solid rgba(255,255,255,.07); padding:1.5rem 0; flex-shrink:0; position:sticky; top:62px; height:calc(100vh - 62px); overflow-y:auto;">
     <div style="padding:0 1.2rem; margin-bottom:1.5rem;">
-      <div style="font-size:10px; color:var(--muted); font-weight:700; letter-spacing:2px; text-transform:uppercase;">Admin Panel</div>
+      <div style="font-size:10px; color:#90a4ae; font-weight:700; letter-spacing:2px; text-transform:uppercase;">Admin Panel</div>
     </div>
-    {% set links = [
-      (url_for('admin_dashboard'),'📊','Dashboard'),
-      (url_for('admin_bookings'), '🎫','Bookings'),
-      (url_for('admin_users'),    '👥','Users'),
-      (url_for('admin_routes'),   '🗺️','Routes'),
-      (url_for('index'),          '🏠','Back to Site'),
+
+    {% for href, icon, label in [
+      (url_for('admin_dashboard'), '📊', 'Dashboard'),
+      (url_for('admin_bookings'),  '🎫', 'Manage Bookings'),
+      (url_for('admin_users'),     '👥', 'Users'),
+      (url_for('admin_routes'),    '🗺️', 'Routes'),
+      (url_for('admin_trip_status'),'📢', 'Trip Status'),
+      (url_for('admin_reviews'),   '⭐', 'Reviews'),
+      (url_for('index'),           '🏠', 'Back to Site')
     ] %}
-    {% for href,icon,label in links %}
-    <a href="{{ href }}" style="display:flex; align-items:center; gap:10px; padding:11px 1.2rem; font-size:14px; font-weight:600; color:{{ 'var(--gold)' if request.path == href else 'var(--foam)' }}; background:{{ 'rgba(249,168,37,.08)' if request.path == href else 'transparent' }}; border-left:{{ '3px solid var(--gold)' if request.path == href else '3px solid transparent' }}; transition:all .15s;">
+    <a href="{{ href }}" style="display:flex; align-items:center; gap:10px; padding:11px 1.2rem; font-size:14px; font-weight:600; color:{{ '#f9a825' if request.path == href else '#e8f4fd' }}; background:{{ 'rgba(249,168,37,.08)' if request.path == href else 'transparent' }}; border-left:{{ '3px solid #f9a825' if request.path == href else '3px solid transparent' }}; transition:all .15s; text-decoration:none;">
       <span>{{ icon }}</span> {{ label }}
+      {% if label == 'Reviews' %}
+        {% set pending = namespace(count=0) %}
+        {% if pending_reviews_count is defined and pending_reviews_count > 0 %}
+        <span style="margin-left:auto; background:#f9a825; color:#0a1628; border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800;">{{ pending_reviews_count }}</span>
+        {% endif %}
+      {% endif %}
     </a>
     {% endfor %}
+
+    <div style="padding:1rem 1.2rem 0; border-top:1px solid rgba(255,255,255,.07); margin-top:1rem;">
+      <div style="font-size:10px; color:#90a4ae; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:.75rem;">Needs Attention</div>
+      <a href="{{ url_for('admin_bookings', status='refund_requested') }}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:rgba(230,81,0,.1); border-radius:8px; border:1px solid rgba(230,81,0,.2); margin-bottom:6px; text-decoration:none; color:#ffb74d; font-size:12px; font-weight:600;">
+        💸 Refund Requests
+        <span style="background:#e65100; color:white; border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:11px;">!</span>
+      </a>
+      <a href="{{ url_for('admin_bookings', status='rescheduled') }}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:rgba(249,168,37,.08); border-radius:8px; border:1px solid rgba(249,168,37,.15); margin-bottom:6px; text-decoration:none; color:#f9a825; font-size:12px; font-weight:600;">
+        📅 Reschedule Requests
+        <span style="background:#f9a825; color:#0a1628; border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:11px;">!</span>
+      </a>
+      <a href="{{ url_for('admin_reviews', status='pending') }}" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:rgba(21,101,192,.1); border-radius:8px; border:1px solid rgba(21,101,192,.2); text-decoration:none; color:#90caf9; font-size:12px; font-weight:600;">
+        ⭐ Pending Reviews
+        <span style="background:#1565c0; color:white; border-radius:50%; width:20px; height:20px; display:flex; align-items:center; justify-content:center; font-size:11px;">!</span>
+      </a>
+    </div>
   </aside>
 
-  <!-- Main content -->
   <main style="flex:1; padding:2rem; overflow-x:auto;">
     {% block admin_content %}{% endblock %}
   </main>

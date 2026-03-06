@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Reschedule Booking{% endblock %}
+{% block content %}
+<div style="min-height:80vh; display:flex; align-items:center; justify-content:center; padding:2rem;">
+  <div style="width:100%; max-width:460px;">
+    <div style="text-align:center; margin-bottom:2rem;">
+      <div style="font-size:48px; margin-bottom:.5rem;">&#128197;</div>
+      <h2 style="font-size:1.8rem; font-weight:800; color:white;">Reschedule Booking</h2>
+      <p style="color:#90a4ae; margin-top:6px;">{{ booking.reference }} &mdash; {{ booking.route.from_port }} &rarr; {{ booking.route.to_port }}</p>
+    </div>
+    <div class="card fade-up">
+      <div style="padding:.75rem 1rem; background:rgba(249,168,37,.08); border-radius:8px; border-left:3px solid #f9a825; margin-bottom:1.2rem; font-size:13px; color:#90a4ae;">
+        Current date: <strong style="color:white;">{{ booking.travel_date or 'TBD' }}</strong>
+      </div>
+      <form method="post">
+        <div class="form-group">
+          <label class="form-label">New Travel Date *</label>
+          <input type="date" name="new_date" class="form-control" required/>
+        </div>
+        <button type="submit" class="btn btn-gold" style="width:100%; padding:13px; font-size:15px; margin-top:.5rem;">Submit Reschedule Request</button>
+      </form>
+    </div>
+    <div style="text-align:center; margin-top:1rem;">
+      <a href="{{ url_for('my_bookings') }}" style="color:#90a4ae; font-size:13px;">&larr; Back to My Bookings</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

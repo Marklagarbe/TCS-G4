@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Leave a Review – BaybayinFerries{% endblock %}
+{% block head %}
+<style>
+  .star-selector { display:flex; flex-direction:row-reverse; justify-content:center; gap:8px; margin:1rem 0; }
+  .star-selector input { display:none; }
+  .star-selector label {
+    font-size:44px; color:rgba(255,255,255,.15); cursor:pointer;
+    transition:color .15s, transform .15s;
+  }
+  .star-selector label:hover,
+  .star-selector label:hover ~ label,
+  .star-selector input:checked ~ label {
+    color:#f9a825;
+    transform:scale(1.15);
+  }
+  .photo-drop {
+    border:2px dashed rgba(255,255,255,.15); border-radius:12px;
+    padding:2rem; text-align:center; cursor:pointer;
+    transition:border-color .2s, background .2s;
+  }
+  .photo-drop:hover { border-color:var(--gold); background:rgba(249,168,37,.05); }
+  .photo-preview { display:none; width:100%; max-height:220px; object-fit:cover; border-radius:10px; margin-top:1rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container" style="text-align:center;">
+    <p class="eyebrow">Share Your Experience</p>
+    <h1>Leave a Review ⭐</h1>
+    <p>{{ booking.route.from_port }} → {{ booking.route.to_port }} · {{ booking.route.company }}</p>
+  </div>
+</div>
+
+<div class="container" style="max-width:600px;">
+  <div class="card fade-up">
+
+    <!-- Booking info strip -->
+    <div style="background:rgba(249,168,37,.06); border:1px solid rgba(249,168,37,.15); border-radius:10px; padding:12px 16px; margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:11px; color:#90a4ae; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;">Booking</div>
+        <div style="font-size:16px; font-weight:800; color:#f9a825; letter-spacing:2px;">{{ booking.reference }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:13px; color:white; font-weight:600;">{{ booking.route.from_port }} → {{ booking.route.to_port }}</div>
+        <div style="font-size:12px; color:#90a4ae;">{{ booking.travel_date or 'TBD' }}</div>
+      </div>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('leave_review', booking_id=booking.id) }}">
+
+      <!-- Star Rating -->
+      <div style="text-align:center; margin-bottom:1.5rem;">
+        <div style="font-size:13px; color:#90a4ae; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:.5rem;">Your Rating</div>
+        <div class="star-selector" id="star-container">
+          {% for i in range(5, 0, -1) %}
+          <input type="radio" name="rating" id="star{{ i }}" value="{{ i }}" {{ 'checked' if i == 5 else '' }}>
+          <label for="star{{ i }}" title="{{ i }} star{{ 's' if i > 1 else '' }}">★</label>
+          {% endfor %}
+        </div>
+        <div id="rating-label" style="font-size:13px; color:#f9a825; font-weight:700; margin-top:4px;">Excellent!</div>
+      </div>
+
+      <!-- Route Rating -->
+      <div class="form-group">
+        <label class="form-label">Route</label>
+        <input type="text" class="form-control" value="{{ booking.route.from_port }} → {{ booking.route.to_port }}" readonly style="opacity:.6;"/>
+      </div>
+
+      <!-- Comment -->
+      <div class="form-group">
+        <label class="form-label">Your Review</label>
+        <textarea name="comment" class="form-control" rows="4"
+          placeholder="Share your experience — was it comfortable? On time? Would you recommend it?"
+          style="resize:vertical;"></textarea>
+      </div>
+
+      <!-- Photo Upload -->
+      <div class="form-group">
+        <label class="form-label">Photo (Optional)</label>
+        <div class="photo-drop" onclick="document.getElementById('photo-input').click()">
+          <div style="font-size:32px; margin-bottom:8px;">📷</div>
+          <div style="color:#90a4ae; font-size:13px;">Click to upload a photo from your trip</div>
+          <div style="color:#90a4ae; font-size:11px; margin-top:4px;">PNG, JPG, WEBP · Max 5MB</div>
+        </div>
+        <input type="file" id="photo-input" name="photo" accept="image/*" style="display:none;" onchange="previewPhoto(this)">
+        <img id="photo-preview" class="photo-preview" alt="Preview"/>
+      </div>
+
+      <button type="submit" class="btn btn-gold" style="width:100%; padding:14px; font-size:15px; margin-top:.5rem;">
+        Submit Review ⭐
+      </button>
+    </form>
+
+  </div>
+</div>
+
+<script>
+const labels = ['','Terrible 😞','Poor 😕','Okay 😐','Good 😊','Excellent! 🌟'];
+document.querySelectorAll('.star-selector input').forEach(input => {
+  input.addEventListener('change', () => {
+    document.getElementById('rating-label').textContent = labels[input.value];
+  });
+});
+
+function previewPhoto(input) {
+  const preview = document.getElementById('photo-preview');
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      preview.src = e.target.result;
+      preview.style.display = 'block';
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

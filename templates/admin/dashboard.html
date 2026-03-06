@@ -1,53 +1,129 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Admin Dashboard – BaybayinFerries{% endblock %}
+{% block title %}Admin Dashboard{% endblock %}
 {% block admin_content %}
 <div style="margin-bottom:1.5rem;">
-  <div style="font-size:11px; color:var(--gold); font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
-  <h1 style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700;">Dashboard</h1>
+  <div style="font-size:11px; color:#f9a825; font-weight:700; letter-spacing:3px; text-transform:uppercase; margin-bottom:6px;">ADMIN</div>
+  <h1 style="font-size:2rem; font-weight:800; color:white;">Dashboard</h1>
 </div>
 
-<div class="grid-4" style="margin-bottom:2rem;">
+<!-- Stat Cards -->
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:1rem; margin-bottom:1.5rem;">
   {% for num,lbl,clr in [
-    (total_users,'Total Users','var(--wave)'),
-    (total_bookings,'Total Bookings','var(--teal)'),
+    (total_users,'Total Users','#1565c0'),
+    (total_bookings,'Total Bookings','#00897b'),
     (confirmed,'Confirmed','#43a047'),
-    (cancelled,'Cancelled','#c62828')
+    (cancelled,'Cancelled','#c62828'),
+    (rescheduled,'Rescheduled','#f9a825'),
+    (refund_pending,'Refund Pending','#e65100')
   ] %}
   <div class="stat-card fade-up">
-    <div class="stat-num" style="color:{{ clr }};">{{ num }}</div>
-    <div class="stat-label">{{ lbl }}</div>
+    <div style="font-size:2rem; font-weight:800; color:{{ clr }};">{{ num }}</div>
+    <div style="font-size:11px; color:#90a4ae; margin-top:4px; font-weight:600; letter-spacing:1px; text-transform:uppercase;">{{ lbl }}</div>
   </div>
   {% endfor %}
 </div>
 
-<div class="card fade-up" style="margin-bottom:1.5rem;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-    <h2 style="font-family:'Playfair Display',serif; font-size:1.2rem;">Total Revenue</h2>
-    <div style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:var(--gold);">₱{{ "{:,.0f}".format(total_revenue) }}</div>
+<!-- Revenue -->
+<div class="card fade-up" style="margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center;">
+  <div>
+    <div style="font-size:11px; color:#90a4ae; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:4px;">Total Revenue</div>
+    <div style="font-size:2.2rem; font-weight:800; color:#f9a825;">&#8369;{{ "{:,.0f}".format(total_revenue) }}</div>
   </div>
+  <div style="font-size:40px; opacity:.3;">&#128176;</div>
 </div>
 
+<!-- Revenue Chart -->
+<div class="card fade-up" style="margin-bottom:1.5rem;">
+  <h2 style="font-size:1.1rem; font-weight:700; color:white; margin-bottom:1.2rem;">Revenue Last 6 Months</h2>
+  <canvas id="revenueChart" height="90"></canvas>
+</div>
+
+
+<!-- Top Routes -->
+<div class="card fade-up" style="margin-bottom:1.5rem;">
+  <h2 style="font-size:1.1rem; font-weight:700; color:white; margin-bottom:1.2rem;">🔥 Top Routes by Bookings</h2>
+  {% if top_routes %}
+  {% for route, cnt in top_routes %}
+  {% set max_cnt = top_routes[0][1] if top_routes[0][1] > 0 else 1 %}
+  <div style="display:flex; align-items:center; gap:1rem; margin-bottom:.9rem;">
+    <div style="min-width:180px; font-weight:700; font-size:13px; color:white;">
+      {{ route.from_port }} → {{ route.to_port }}
+      <div style="font-size:11px; color:#90a4ae; font-weight:400;">{{ route.company }}</div>
+    </div>
+    <div style="flex:1; background:rgba(255,255,255,.06); border-radius:20px; height:10px; overflow:hidden;">
+      <div style="height:100%; width:{{ (cnt / max_cnt * 100)|int }}%; background:linear-gradient(90deg,#1565c0,#f9a825); border-radius:20px; transition:width .4s;"></div>
+    </div>
+    <div style="min-width:80px; text-align:right;">
+      <span style="color:#f9a825; font-weight:700; font-size:14px;">{{ cnt }}</span>
+      <span style="color:#90a4ae; font-size:11px;"> bookings</span>
+    </div>
+    <div style="min-width:70px; text-align:right; color:#f9a825; font-weight:700; font-size:13px;">
+      ₱{{ "{:,.0f}".format(route.price) }}
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p style="color:#90a4ae; font-size:13px;">No booking data yet.</p>
+  {% endif %}
+</div>
+
+<!-- Recent Bookings -->
 <div class="card fade-up">
-  <h2 class="card-header">Recent Bookings</h2>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+    <h2 style="font-size:1.1rem; font-weight:700; color:white;">Recent Bookings</h2>
+    <a href="{{ url_for('admin_bookings') }}" style="color:#f9a825; font-size:13px; font-weight:600;">View All &rarr;</a>
+  </div>
   <div class="table-wrap">
     <table>
-      <thead>
-        <tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Seats</th><th>Total</th><th>Date</th><th>Status</th></tr>
-      </thead>
+      <thead><tr><th>Reference</th><th>Passenger</th><th>Route</th><th>Total</th><th>Date</th><th>Status</th></tr></thead>
       <tbody>
         {% for b in recent_bookings %}
         <tr>
-          <td style="color:var(--gold); font-weight:700;">{{ b.reference }}</td>
+          <td style="color:#f9a825; font-weight:700;">{{ b.reference }}</td>
           <td>{{ b.user.fullname }}</td>
-          <td>{{ b.route.from_port }} → {{ b.route.to_port }}</td>
-          <td>{{ b.seats or 'N/A' }}</td>
-          <td style="color:var(--gold);">₱{{ "{:,.0f}".format(b.total_price) }}</td>
-          <td style="color:var(--muted);">{{ b.created_at.strftime('%b %d, %Y') }}</td>
-          <td><span class="badge {{ 'badge-success' if b.status == 'confirmed' else 'badge-danger' }}">{{ b.status }}</span></td>
+          <td>{{ b.route.from_port }} &rarr; {{ b.route.to_port }}</td>
+          <td style="color:#f9a825;">&#8369;{{ "{:,.0f}".format(b.total_price) }}</td>
+          <td style="color:#90a4ae;">{{ b.created_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            {% set sc = {'confirmed':'badge-success','cancelled':'badge-danger','rescheduled':'badge-warning','refund_requested':'badge-warning','refunded':'badge-success'} %}
+            <span class="badge {{ sc.get(b.status,'badge-warning') }}">{{ b.status.replace('_',' ') }}</span>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+const ctx = document.getElementById('revenueChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ months_labels | tojson }},
+    datasets: [{
+      label: 'Revenue (PHP)',
+      data: {{ months_data | tojson }},
+      backgroundColor: 'rgba(249,168,37,0.25)',
+      borderColor: '#f9a825',
+      borderWidth: 2,
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { labels: { color: '#90a4ae' } },
+      tooltip: {
+        callbacks: { label: ctx => ' PHP ' + ctx.parsed.y.toLocaleString() }
+      }
+    },
+    scales: {
+      x: { ticks: { color: '#90a4ae' }, grid: { color: 'rgba(255,255,255,.05)' } },
+      y: { ticks: { color: '#90a4ae', callback: v => 'PHP ' + v.toLocaleString() }, grid: { color: 'rgba(255,255,255,.05)' } }
+    }
+  }
+});
+</script>
 {% endblock %}
